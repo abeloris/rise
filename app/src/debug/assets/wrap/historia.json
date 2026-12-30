@@ -1,0 +1,42 @@
+{
+  "diapositivas": [
+    { "texto": "Esto va de nosotros", "detalle": "Un repaso rápido antes de empezar", "segundos": 4 },
+    { "texto": "Aquel viaje sin plan", "detalle": "Cambia esta diapositiva por una foto: \"foto\": \"viaje.jpg\"" },
+    { "texto": "Las cenas que acababan tarde", "detalle": "O un vídeo corto: \"video\": \"cena.mp4\"" },
+    { "texto": "Y todo lo que dijimos que haríamos «algún día»", "segundos": 5 },
+    { "texto": "Pues vamos a ello", "detalle": "Te propongo unos planes. Tú decides.", "segundos": 4 }
+  ],
+  "planes": [
+    {
+      "id": "ruta-picos",
+      "titulo": "Hacer una ruta por la montaña",
+      "categoria": "aventuras",
+      "motivo": "Llevamos años diciéndolo",
+      "con_quien": "Conmigo",
+      "cuando": "este_verano",
+      "siguiente_paso": "Elegir la ruta"
+    },
+    {
+      "id": "cocinar",
+      "titulo": "Aprender a hacer un plato nuevo",
+      "categoria": "yo",
+      "tipo": "progreso",
+      "motivo": "Para dejar de pedir siempre lo mismo",
+      "cuando": "este_mes"
+    },
+    {
+      "id": "proyecto",
+      "titulo": "Terminar ese proyecto que tienes a medias",
+      "categoria": "proyectos",
+      "tipo": "progreso",
+      "siguiente_paso": "Dedicarle una tarde"
+    },
+    {
+      "id": "concierto",
+      "titulo": "Ir juntos a un concierto",
+      "categoria": "aventuras",
+      "con_quien": "Conmigo",
+      "cuando": "sin_fecha"
+    }
+  ]
+}

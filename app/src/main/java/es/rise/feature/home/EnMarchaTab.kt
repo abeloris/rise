@@ -1,0 +1,350 @@
+package es.rise.feature.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import es.rise.R
+import es.rise.core.designsystem.component.SmallTonalButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.style.TextOverflow
+import es.rise.core.model.Dates
+import es.rise.core.ui.PlanPolaroid
+import es.rise.core.designsystem.component.AccentButton
+import es.rise.core.designsystem.component.EmptyState
+import es.rise.core.designsystem.component.MediaImage
+import es.rise.core.designsystem.component.Overline
+import es.rise.core.designsystem.component.RoundIconButton
+import es.rise.core.designsystem.component.ShapeBadge
+import es.rise.core.designsystem.theme.TextPrimary
+import es.rise.core.designsystem.theme.Surface1
+import es.rise.core.designsystem.theme.Surface2
+import es.rise.core.designsystem.theme.Surface3
+import es.rise.core.designsystem.theme.TextMuted
+import es.rise.core.model.Plan
+import es.rise.core.model.PlanKind
+import es.rise.core.model.PlanWithProgress
+import es.rise.core.model.firstStep
+import es.rise.core.designsystem.component.TonalButton
+import es.rise.core.designsystem.theme.Accent
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
+import es.rise.core.ui.surfaceTint
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import es.rise.core.designsystem.component.Field
+import es.rise.core.designsystem.component.RiseSheet
+import es.rise.core.designsystem.component.SheetFieldColor
+import es.rise.core.designsystem.component.SheetTitle
+import es.rise.core.ui.icon
+import es.rise.core.ui.label
+import es.rise.core.ui.metaText
+
+@Composable
+fun EnMarchaTab(
+    plans: List<PlanWithProgress>,
+    memory: PlanWithProgress?,
+    onOpenStory: (String) -> Unit,
+    hasIdeas: Boolean,
+    header: @Composable () -> Unit,
+    onOpen: (String) -> Unit,
+    onAchieve: (Plan) -> Unit,
+    onProgress: (Plan) -> Unit,
+    onGoIdeas: () -> Unit,
+    onNewPlan: () -> Unit = {},
+    onSetStep: (Plan) -> Unit = {},
+    onCompleteStep: (Plan) -> Unit = {},
+    suggestion: PlanWithProgress? = null,
+    onStart: (Plan) -> Unit = {},
+) {
+    if (plans.isEmpty() && suggestion != null) {
+        // Nada en marcha pero hay ideas: en vez de mandar a la lista, una idea a mano.
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            header()
+            memory?.let { MemoryCard(it, { onOpenStory(it.plan.id) }, Modifier.padding(horizontal = 16.dp)) }
+            SuggestionCard(suggestion, { onOpen(suggestion.plan.id) }, { onStart(suggestion.plan) }, Modifier.padding(horizontal = 16.dp))
+            TextButton(onClick = onGoIdeas, modifier = Modifier.padding(horizontal = 12.dp)) {
+                Text(stringResource(R.string.action_see_all_ideas), color = TextMuted)
+            }
+        }
+        return
+    }
+    if (plans.isEmpty()) {
+        Column(Modifier.fillMaxSize()) {
+            header()
+            memory?.let { MemoryCard(it, { onOpenStory(it.plan.id) }, Modifier.padding(horizontal = 16.dp)) }
+            // Vacío: una frase y un solo botón que lleva a hacer algo (no a leer).
+            EmptyState(
+                icon = Icons.Rounded.Bolt,
+                title = stringResource(R.string.empty_en_marcha_title),
+                text = stringResource(if (hasIdeas) R.string.empty_en_marcha_ideas else R.string.empty_en_marcha_new),
+                modifier = Modifier.weight(1f),
+                action = {
+                    AccentButton(
+                        stringResource(if (hasIdeas) R.string.action_see_ideas else R.string.action_new_plan),
+                        if (hasIdeas) onGoIdeas else onNewPlan,
+                    )
+                },
+            )
+        }
+        return
+    }
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item(key = "header") { header() }
+        memory?.let { m ->
+            item(key = "memory") { MemoryCard(m, { onOpenStory(m.plan.id) }, Modifier.padding(horizontal = 16.dp)) }
+        }
+        items(plans, key = { it.plan.id }) { item ->
+            ActiveCard(
+                item = item,
+                onOpen = { onOpen(item.plan.id) },
+                onAchieve = { onAchieve(item.plan) },
+                onProgress = { onProgress(item.plan) },
+                onSetStep = { onSetStep(item.plan) },
+                onCompleteStep = { onCompleteStep(item.plan) },
+                modifier = Modifier.padding(horizontal = 16.dp).animateItem(),
+            )
+        }
+    }
+}
+
+/**
+ * Una idea de Algún día, solo cuando no hay nada en marcha (en lugar del vacío): una sugerencia
+ * cada vez, como mucho, para que la app no insista por todas partes. Discreta (sin foto
+ * grande ni colores) y con un solo botón: el empujón justo para pasar de idea a plan.
+ */
+@Composable
+private fun SuggestionCard(item: PlanWithProgress, onOpen: () -> Unit, onStart: () -> Unit, modifier: Modifier = Modifier) {
+    val plan = item.plan
+    Row(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(Surface1).clickable(onClick = onOpen)
+            .padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShapeBadge(plan.category.icon, size = 40.dp, container = plan.category.surfaceTint())
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Overline(stringResource(R.string.suggestion_title))
+            Spacer(Modifier.height(2.dp))
+            Text(plan.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(10.dp))
+        SmallTonalButton(stringResource(R.string.action_start), onStart)
+    }
+}
+
+/**
+ * Un plan en marcha: la foto (si hay), el título y, lo más importante, el siguiente paso, con un
+ * círculo para marcarlo. Sin foto no hay bloque de color: solo el icono de la categoría junto al título.
+ * Mientras queden pasos, "Conseguido" va en gris: así no se confunde con marcar el paso.
+ */
+@Composable
+private fun ActiveCard(
+    item: PlanWithProgress,
+    onOpen: () -> Unit,
+    onAchieve: () -> Unit,
+    onProgress: () -> Unit,
+    onSetStep: () -> Unit,
+    onCompleteStep: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val plan = item.plan
+    val photos = item.media.mapNotNull { it.media }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(Surface1)
+            .clickable(onClick = onOpen)
+            .padding(top = if (photos.isNotEmpty() || item.cover != null) 12.dp else 0.dp),
+    ) {
+        when {
+            // Varios avances con foto: una tira como la de Momentum, de la más nueva a la más antigua.
+            photos.size >= 2 -> LazyRow(
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.height(200.dp),
+            ) {
+                items(photos.take(8)) { name ->
+                    MediaImage(name, Modifier.fillMaxHeight().aspectRatio(0.8f).clip(MaterialTheme.shapes.large))
+                }
+            }
+            item.cover != null -> MediaImage(
+                item.cover,
+                Modifier.padding(horizontal = 12.dp).fillMaxWidth().aspectRatio(16f / 10f).clip(MaterialTheme.shapes.large),
+            )
+        }
+        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (item.cover == null) {
+                    ShapeBadge(plan.category.icon, size = 40.dp, container = plan.category.surfaceTint())
+                    Spacer(Modifier.width(12.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(plan.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val meta = metaText(plan)
+                    if (meta.isNotEmpty()) {
+                        Text(meta.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = TextMuted, maxLines = 1)
+                    }
+                }
+            }
+            if (plan.reminder.isNotBlank()) {
+                Text(plan.reminder, style = MaterialTheme.typography.bodyMedium, color = TextMuted, modifier = Modifier.padding(top = 6.dp))
+            }
+            Spacer(Modifier.height(14.dp))
+            val step = plan.firstStep
+            NextStep(step, started = item.progress.isNotEmpty(), onSetStep, onCompleteStep)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (step.isBlank()) {
+                    AccentButton(stringResource(R.string.action_achieved), onAchieve, Modifier.weight(1f), icon = Icons.Rounded.Check)
+                } else {
+                    TonalButton(stringResource(R.string.action_achieved), onAchieve, Modifier.weight(1f), container = Surface3)
+                }
+                // Cualquier plan puede ir guardando avances (fotos, notas): son el material del recuerdo.
+                run {
+                    RoundIconButton(
+                        Icons.Rounded.Add,
+                        stringResource(R.string.action_add_progress),
+                        onProgress,
+                        Modifier.width(72.dp).height(56.dp),
+                        container = Surface3,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * El siguiente paso: lo más pequeño que se puede hacer ya. El círculo lo marca (se ve el ✓ un
+ * momento y sube el siguiente); tocar el texto abre la lista de pasos. Sin pasos, una invitación
+ * a apuntar uno. Solo se ve uno: la lista entera está a un toque.
+ */
+@Composable
+private fun NextStep(step: String, started: Boolean, onSet: () -> Unit, onDone: () -> Unit) {
+    if (step.isBlank()) {
+        Row(
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(Surface2).clickable(onClick = onSet)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.Add, contentDescription = null, tint = TextMuted, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                stringResource(if (started) R.string.step_add_next else R.string.step_add),
+                style = MaterialTheme.typography.bodyLarge,
+                color = TextMuted,
+            )
+        }
+        return
+    }
+    // Se marca al tocar y, tras un instante para ver el ✓, se da por hecho.
+    var checked by remember(step) { mutableStateOf(false) }
+    LaunchedEffect(checked) {
+        if (checked) {
+            delay(350)
+            onDone()
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(Surface2).clickable(onClick = onSet)
+            .padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = { checked = true }, enabled = !checked) {
+            Icon(
+                if (checked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                contentDescription = stringResource(R.string.action_achieved),
+                tint = if (checked) Accent else TextMuted,
+            )
+        }
+        Text(step, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(vertical = 10.dp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Los pasos del plan: uno por línea, el de arriba es el siguiente. Un solo campo, nada más. */
+@Composable
+fun StepSheet(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(current) }
+    RiseSheet(onDismiss) {
+        SheetTitle(stringResource(R.string.field_steps), stringResource(R.string.step_subtitle))
+        Spacer(Modifier.height(20.dp))
+        Field(
+            label = "",
+            value = text,
+            onChange = { text = it },
+            placeholder = stringResource(R.string.hint_steps),
+            singleLine = false,
+            minLines = 4,
+            container = SheetFieldColor,
+        )
+        Spacer(Modifier.height(20.dp))
+        AccentButton(stringResource(R.string.action_save), { onSave(text); onDismiss() }, Modifier.fillMaxWidth())
+    }
+}
+
+/**
+ * "¿Te acuerdas?": un recuerdo del corcho. Volver a lo vivido mejora el ánimo y recuerda
+ * que esas cosas se hacen; por eso está junto a lo que está en marcha.
+ */
+@Composable
+private fun MemoryCard(item: PlanWithProgress, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val plan = item.plan
+    Row(
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(Surface1).clickable(onClick = onOpen)
+            .padding(start = 18.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlanPolaroid(plan, item.cover, Modifier.width(84.dp), tilt = -4f, pin = false)
+        Spacer(Modifier.width(18.dp))
+        Column(Modifier.weight(1f)) {
+            Overline(stringResource(R.string.memory_title))
+            Spacer(Modifier.height(4.dp))
+            Text(plan.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val detail = plan.memoryNote.ifBlank { plan.achievedAt?.let { Dates.short(Dates.dateOf(it)) }.orEmpty() }
+            if (detail.isNotBlank()) {
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}

@@ -1,0 +1,392 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rise</string>
+
+    <!-- Pestañas -->
+    <string name="tab_en_marcha">En marcha</string>
+    <string name="tab_algun_dia">Algún día</string>
+    <string name="tab_corcho">El corcho</string>
+
+    <!-- Modelo -->
+    <string name="category_aventuras">Aventuras</string>
+    <string name="category_yo">Yo</string>
+    <string name="category_proyectos">Proyectos</string>
+    <string name="kind_puntual">Puntual</string>
+    <string name="kind_progreso">Con avances</string>
+    <string name="when_sin_fecha">Sin fecha</string>
+    <string name="when_este_finde">Este finde</string>
+    <string name="when_este_mes">Este mes</string>
+    <string name="when_este_verano">Este verano</string>
+    <string name="when_dia">Un día</string>
+    <string name="when_pick_day">Elegir día</string>
+    <string name="today">Hoy</string>
+    <string name="tomorrow">Mañana</string>
+    <string name="with_prefix">con</string>
+    <string name="with_someone">Con %1$s</string>
+    <string name="filter_all">Todas</string>
+
+    <!-- Campos -->
+    <string name="field_when">Cuándo</string>
+    <string name="field_with">Con quién</string>
+    <string name="field_reason">Por qué</string>
+    <string name="field_next_step">Siguiente paso</string>
+    <string name="field_first_step">Primer paso</string>
+    <string name="field_steps">Pasos</string>
+    <string name="field_reminder">Aviso corto</string>
+    <string name="field_obstacle">Qué te puede frenar</string>
+    <string name="field_note">Nota</string>
+    <string name="hint_title">¿Qué te apetece hacer?</string>
+    <string name="hint_reason">¿Por qué te hace ilusión?</string>
+    <string name="hint_with">¿Con quién lo harías?</string>
+    <string name="hint_next_step">Algo pequeñito para arrancar</string>
+    <string name="hint_steps">Algo pequeñito para arrancar\nY luego…</string>
+    <string name="hint_reminder">Algo que no quieras olvidar</string>
+    <string name="hint_obstacle">Y cómo lo esquivas</string>
+    <string name="hint_note">¿Qué tal ha ido?</string>
+
+    <!-- Acciones -->
+    <string name="action_new_plan">Nuevo plan</string>
+    <string name="action_start">Empezar</string>
+    <string name="action_start_now">Empezar ya</string>
+    <string name="action_skip_and_start">Empezar y ya</string>
+    <string name="action_save_someday">Guardar en Algún día</string>
+    <string name="action_achieved">Hecho</string>
+    <string name="action_progress">Avance</string>
+    <string name="action_add_progress">Añadir avance</string>
+    <string name="action_add_photo">Añadir foto</string>
+    <string name="action_photo_or_video">Foto o vídeo</string>
+    <string name="action_not_now">Ahora no</string>
+    <string name="action_undo">Deshacer</string>
+    <string name="action_done">Listo</string>
+    <string name="action_park">Aparcar</string>
+    <string name="action_calendar">Calendario</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_see_story">Ver la historia</string>
+    <string name="action_see_plan">Ver el plan</string>
+    <string name="action_see_ideas">Ver las ideas</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_delete">Borrar</string>
+    <string name="action_remove">Quitar</string>
+    <string name="action_restore">Recuperar</string>
+    <string name="action_back">Atrás</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_more">Más opciones</string>
+    <string name="action_skip">Saltar</string>
+    <string name="action_me_apunto">Me apunto</string>
+    <string name="ok">Vale</string>
+    <string name="cancel">Cancelar</string>
+
+    <!-- Vacíos -->
+    <string name="empty_en_marcha_title">Ahora mismo, nada en marcha</string>
+    <string name="empty_en_marcha_ideas">Elige una idea y lánzate.</string>
+    <string name="empty_en_marcha_new">Apunta eso que siempre dices que harás.</string>
+    <string name="empty_algun_dia_title">Aquí van tus ideas</string>
+    <string name="empty_algun_dia_text">Sin fechas ni prisas.</string>
+    <string name="empty_corcho_title">Aún no hay recuerdos</string>
+    <string name="empty_corcho_text">Aquí irán tus recuerdos: los planes que hagas y lo que ya viviste.</string>
+
+    <!-- Hojas -->
+    <string name="start_full_text">Aparca uno y haz hueco.</string>
+    <string name="achieved_title">Ya es un recuerdo</string>
+    <string name="achieved_text">Está en el corcho.</string>
+    <string name="achieved_on">%1$s</string>
+    <string name="progress_title">Nuevo avance</string>
+    <string name="progress_section">Avances</string>
+    <string name="progress_empty">Todavía no hay avances.</string>
+
+    <!-- Editor -->
+    <string name="edit_title">Editar plan</string>
+    <string name="detail_photos">Fotos o enlaces</string>
+
+    <!-- Menús y diálogos -->
+    <string name="menu_replay_wrap">Volver a ver el Wrap</string>
+    <string name="menu_export">Guardar copia</string>
+    <string name="menu_import">Recuperar copia</string>
+    <string name="menu_park">Aparcar en Algún día</string>
+    <string name="menu_unachieve">Todavía no lo he hecho</string>
+    <string name="delete_plan_title">¿Borrar «%1$s»?</string>
+    <string name="delete_plan_text">Se van también sus avances y fotos.</string>
+    <string name="delete_progress_title">¿Borrar este avance?</string>
+    <string name="import_title">¿Recuperar la copia?</string>
+    <string name="import_text">Lo que tienes ahora en la app se cambia por lo de la copia.</string>
+    <string name="backup_file_name">rise-%1$s.zip</string>
+    <string name="about_tagline">Para que «algún día» tenga fecha.</string>
+    <string name="about_version">Versión %1$s</string>
+    <string name="about_font">Tipografía: Roboto Flex (SIL Open Font License 1.1).</string>
+    <string name="no_calendar_app">No tienes ninguna app de calendario</string>
+
+    <!-- Mensajes -->
+    <string name="message_full">Ya llevas tres en marcha</string>
+    <string name="message_full_saved">Ya llevas tres en marcha: te lo dejo en Algún día</string>
+    <string name="message_parked">Aparcado en Algún día. Ahí te espera</string>
+    <string name="message_deleted">Borrado</string>
+    <string name="message_file_failed">Vaya, no se ha podido guardar</string>
+    <string name="message_backup_saved">Copia guardada. Todo a salvo</string>
+    <string name="message_backup_restored">Copia recuperada</string>
+    <string name="message_backup_not_rise">Ese archivo no es una copia de Rise</string>
+    <string name="message_backup_too_new">Esta copia es de un Rise más nuevo: actualiza la app</string>
+    <string name="message_backup_damaged">La copia está estropeada</string>
+
+    <!-- Wrap -->
+    <string name="wrap_tap_hint">Toca para seguir</string>
+    <string name="wrap_proposals_title">Para este año</string>
+    <string name="wrap_result_someday">Guardado en Algún día</string>
+    <string name="wrap_result_removed">Quitado</string>
+    <string name="wrap_done_title">Todo listo</string>
+    <string name="wrap_done_text">Lo que has elegido te espera dentro. Sin prisa.</string>
+
+    <!-- Fotos y enlaces -->
+    <string name="resources_title">Fotos y enlaces</string>
+    <string name="resources_empty">Capturas, ideas, la web del sitio… lo que te ayude a prepararlo.</string>
+    <string name="resource_add_photo">Foto</string>
+    <string name="resource_add_link">Enlace</string>
+    <string name="link_title">Añadir un enlace</string>
+    <string name="link_hint_url">Pega o escribe el enlace</string>
+    <string name="link_hint_label">Nombre (opcional)</string>
+    <string name="link_invalid">Ese enlace no parece una web</string>
+    <string name="action_add">Añadir</string>
+    <string name="delete_photo_title">¿Borrar esta foto?</string>
+    <string name="delete_link_title">¿Borrar este enlace?</string>
+    <string name="no_browser">No tienes ningún navegador para abrirlo</string>
+
+    <!-- Ya hecho -->
+    <string name="done_when">Cuándo fue</string>
+    <string name="action_save_corcho">Guardar el recuerdo</string>
+    <string name="message_saved_corcho">Recuerdo guardado</string>
+    <string name="action_add_to_calendar">Añadir al calendario</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Las últimas fotos de tu corcho</string>
+    <string name="widget_empty">Aquí saldrán tus recuerdos</string>
+
+    <!-- Recuerdos -->
+    <string name="hint_title_done">¿Qué hicisteis?</string>
+    <string name="field_memory_note">Lo mejor fue…</string>
+    <string name="hint_memory_note">Un momento, una frase, un detalle</string>
+    <string name="action_save_another">Guardar y añadir otro</string>
+    <string name="message_saved_another">Guardado.</string>
+    <string name="memories_title">Fotos del recuerdo</string>
+    <string name="memories_first_is_cover">La primera va en la polaroid</string>
+    <string name="memories_empty">Todavía no hay fotos de ese día.</string>
+    <string name="memory_is_cover">En la polaroid</string>
+    <string name="memory_options">Esta foto</string>
+    <string name="memory_use_as_cover">Ponerla en la polaroid</string>
+    <string name="memory_title">¿Te acuerdas?</string>
+    <string name="action_add_photos">Añadir fotos</string>
+    <string name="action_add_more_photos">Añadir más fotos</string>
+    <string name="action_new_done">Nuevo recuerdo</string>
+
+    <!-- Regalo (solo en la app de pruebas) -->
+    <string name="menu_gift">Preparar el regalo</string>
+    <string name="message_gift_saved">Regalo preparado</string>
+
+    <!-- Widget de un plan -->
+    <string name="widget_plan_name">Un plan</string>
+    <string name="widget_plan_description">El plan que elijas, a la vista</string>
+    <string name="widget_plan_missing">Mantén pulsado para elegir un plan</string>
+    <string name="widget_next">Siguiente: %1$s</string>
+    <string name="widget_pick_title">¿Qué plan quieres tener a mano?</string>
+    <string name="widget_pick_empty_title">Aún no hay planes</string>
+    <string name="widget_pick_empty_text">Crea uno en Rise y vuelve a poner el widget.</string>
+
+    <!-- El corcho: varias fotos por plan -->
+    <string name="pin_layout_sola">Una</string>
+    <string name="pin_layout_abanico">Abanico</string>
+    <string name="pin_layout_monton">Montón</string>
+    <string name="pin_layout_tira">Tira</string>
+    <string name="pin_layout_collage">Collage</string>
+    <string name="pin_title">En el corcho</string>
+    <string name="pin_subtitle">Elige hasta %1$d fotos. La primera va delante.</string>
+    <string name="pin_need_two">Con dos fotos o más puedes combinarlas.</string>
+    <string name="pin_max">Como mucho caben %1$d</string>
+    <string name="pin_order">Foto %1$d</string>
+    <string name="pin_default_piece">Por su categoría: %1$s</string>
+    <string name="piece_polaroid">Polaroid</string>
+    <string name="piece_pegatina">Pegatina</string>
+    <string name="piece_antes_despues">Antes y después</string>
+    <string name="piece_cifra">La cifra</string>
+    <string name="piece_nota">Nota</string>
+    <string name="piece_before">Antes</string>
+    <string name="piece_after">Ahora</string>
+    <string name="piece_open_link">Abrir la web</string>
+    <string name="piece_hidden_photo">Foto tapada</string>
+    <string name="piece_figure_description">De %1$s a %2$s %3$s</string>
+    <string name="pin_icon">El icono (una de sus fotos)</string>
+    <string name="pin_link">La web</string>
+    <string name="pin_link_placeholder">miapp.com</string>
+    <string name="pin_before_after">Toca primero la de antes y luego la de ahora</string>
+    <string name="pin_figure">De dónde a dónde</string>
+    <string name="pin_figure_from">De</string>
+    <string name="pin_figure_to">A</string>
+    <string name="pin_figure_unit">En qué</string>
+    <string name="pin_note">Qué pone en la nota</string>
+    <string name="pin_blur">Tapar las fotos</string>
+    <string name="menu_pin">Colocar en el corcho</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_oscuro">Oscuro</string>
+    <string name="theme_claro">Claro</string>
+    <string name="theme_sistema">Como el móvil</string>
+    <string name="settings_accent">Color</string>
+    <string name="accent_movil">El del móvil</string>
+    <string name="accent_naranja">Naranja</string>
+    <string name="accent_coral">Coral</string>
+    <string name="accent_amarillo">Amarillo</string>
+    <string name="accent_verde">Verde</string>
+    <string name="accent_azul">Azul</string>
+    <string name="accent_lila">Lila</string>
+    <string name="accent_rosa">Rosa</string>
+    <string name="settings_corcho">El corcho</string>
+    <string name="settings_background">Fondo</string>
+    <string name="background_tema">Grano</string>
+    <string name="background_corcho">Corcho</string>
+    <string name="background_puntos">Puntos</string>
+    <string name="background_liso">Liso</string>
+    <string name="settings_paper">Papel de las polaroids</string>
+    <string name="paper_crema">Crema</string>
+    <string name="paper_blanco">Blanco</string>
+    <string name="paper_kraft">Kraft</string>
+    <string name="paper_negro">Negro</string>
+    <string name="settings_pin">Sujetas con</string>
+    <string name="pin_chincheta">Chincheta</string>
+    <string name="pin_cinta">Cinta</string>
+    <string name="pin_clip">Clip</string>
+    <string name="pin_ninguna">Nada</string>
+    <string name="settings_caption">Escrito abajo</string>
+    <string name="caption_titulo">El título</string>
+    <string name="caption_titulo_fecha">Título y fecha</string>
+    <string name="caption_fecha">La fecha</string>
+    <string name="settings_tilted">Un poco torcidas</string>
+    <string name="settings_sample_1">Ver el mar</string>
+    <string name="settings_sample_2">Aprender a nadar</string>
+
+    <!-- Invitar y galería -->
+    <string name="action_invite">Invitar</string>
+    <string name="menu_save_gallery">Guardar en la galería</string>
+    <string name="gallery_photos">Las fotos tal cual</string>
+    <string name="gallery_polaroids">Como polaroids</string>
+    <string name="message_gallery_saved">Guardado en la galería, en Imágenes/Rise</string>
+    <string name="message_gallery_permission">Necesito permiso para guardar en la galería</string>
+    <string name="calendar_with">Con: %1$s</string>
+    <string name="calendar_next_step">Primer paso: %1$s</string>
+    <string name="calendar_reason">Por qué: %1$s</string>
+    <string name="share_no_photos">No tiene fotos, así que se manda una tarjeta con el título.</string>
+    <string name="share_add_date">Poner la fecha</string>
+    <string name="share_as_polaroid">Como polaroid</string>
+    <string name="share_choose_app">Elegir app</string>
+    <string name="share_selected">Elegida</string>
+    <string name="settings_font">Letra</string>
+    <string name="font_roboto_flex">Roboto Flex</string>
+    <string name="font_sistema">La del móvil</string>
+    <string name="paper_tema">Del tema</string>
+    <string name="step_add">¿Cuál es el primer paso?</string>
+    <string name="step_add_next">¿Cuál es el siguiente paso?</string>
+    <string name="step_subtitle">Uno por línea. El de arriba es el siguiente.</string>
+    <string name="message_step_done">Paso hecho</string>
+    <string name="settings_data">Tus datos</string>
+
+    <!-- Calendario del móvil -->
+    <string name="when_in_calendar">Ya está en tu calendario. Si lo cambias, cámbialo allí también.</string>
+    <string name="when_which_day">¿Qué día has puesto?</string>
+    <string name="message_calendar_saved">Apuntado en tu calendario</string>
+    <string name="settings_calendar">Calendario</string>
+    <string name="settings_day_picker">Al elegir un día</string>
+    <string name="day_picker_agenda">Ver lo que tengo</string>
+    <string name="day_picker_selector">Solo la fecha</string>
+    <string name="agenda_title">¿Qué día te viene bien?</string>
+    <string name="agenda_subtitle_no_permission">Deja a Rise mirar tu calendario y verás qué días tienes ocupados.</string>
+    <string name="agenda_allow">Dejar ver mi calendario</string>
+    <string name="agenda_free">No tienes nada apuntado ese día.</string>
+    <string name="agenda_all_day">Todo el día</string>
+    <string name="agenda_untitled">(sin título)</string>
+    <string name="agenda_pick_and_add">Este día, y apuntarlo</string>
+    <string name="agenda_pick_only">Solo guardar el día</string>
+    <string name="agenda_open_calendar">Abrir mi calendario</string>
+    <plurals name="agenda_more">
+        <item quantity="one">Y %1$d cosa más</item>
+        <item quantity="other">Y %1$d cosas más</item>
+    </plurals>
+    <plurals name="agenda_count">
+        <item quantity="one">%1$d cosa apuntada</item>
+        <item quantity="other">%1$d cosas apuntadas</item>
+    </plurals>
+    <string name="settings_calendar_where">Dónde apunta Rise los planes</string>
+    <string name="settings_calendar_app">Lo decide tu app de calendario</string>
+
+    <!-- Ya hecho: la fecha de las fotos -->
+    <string name="mode_want">Un plan</string>
+    <string name="mode_done">Un recuerdo</string>
+    <string name="done_start_with_photo">Empieza por una foto</string>
+    <string name="done_start_with_photo_text">Si la foto dice cuándo se hizo, pongo ese día.</string>
+    <string name="done_date_reading">Mirando cuándo se hizo la foto…</string>
+    <string name="done_date_camara">Sacado de la foto.</string>
+    <string name="done_date_nombre">Sacado del nombre de la foto (%1$s). Échale un ojo por si acaso.</string>
+    <string name="done_date_archivo">Sacado de la fecha del archivo: puede ser el día en que te la pasaron.</string>
+    <string name="done_date_none">Las fotos no dicen cuándo se hicieron: elige tú el día.</string>
+    <string name="done_date_use_photo">Usar el de la foto (%1$s)</string>
+
+
+    <string name="suggestion_title">Una idea de Algún día</string>
+    <string name="action_see_all_ideas">Ver todas las ideas</string>
+
+    <!-- El tablero del corcho -->
+    <string name="board_move">Mover las piezas</string>
+    <string name="board_move_hint">Arrastra cada pieza a donde quieras.</string>
+    <string name="board_reset">Colocarlas solas</string>
+    <string name="board_reset_title">¿Las colocas en orden?</string>
+    <string name="board_reset_confirm">Colocar en orden</string>
+
+    <!-- Dumps -->
+    <string name="dump_new">Hacer un dump</string>
+    <string name="dump_title">Dump</string>
+    <string name="dump_month">Un mes</string>
+    <string name="dump_year">Un año</string>
+    <string name="dump_previous">Anterior</string>
+    <string name="dump_next">Siguiente</string>
+    <string name="dump_format">Formato</string>
+    <string name="dump_story">Historia</string>
+    <string name="dump_post">Publicación</string>
+    <string name="dump_style">Estilo</string>
+    <string name="dump_clean">Solo las fotos</string>
+    <string name="dump_corcho">Como el corcho</string>
+    <string name="dump_photos">Qué fotos salen</string>
+    <string name="dump_empty">En este periodo no hay recuerdos.</string>
+    <string name="dump_nothing_chosen">Elige al menos una foto.</string>
+    <string name="dump_delete">Quitar este dump</string>
+    <string name="dump_too_many">Un carrusel admite hasta 20: saldrán las 20 primeras.</string>
+    <plurals name="dump_pages">
+        <item quantity="one">%d imagen</item>
+        <item quantity="other">%d imágenes</item>
+    </plurals>
+    <plurals name="dump_saved">
+        <item quantity="one">Guardada en la galería</item>
+        <item quantity="other">%d imágenes guardadas en la galería</item>
+    </plurals>
+    <string name="menu_like">Apuntar otro parecido</string>
+
+    <!-- De dónde salen las fotos -->
+    <string name="settings_photos">Fotos</string>
+    <string name="settings_photo_source">Elegir fotos con</string>
+    <string name="photo_source_system">Android</string>
+    <string name="photo_source_other">Otra app</string>
+
+    <!-- Fotos compartidas desde otra app -->
+    <string name="share_in_title">Guardar en Rise</string>
+    <string name="share_in_memory">Un recuerdo nuevo</string>
+    <string name="share_in_plan">Un plan nuevo</string>
+    <string name="share_in_existing">O añádelas a un recuerdo</string>
+    <string name="edit_memory_title">Editar recuerdo</string>
+
+    <!-- El regalo -->
+    <string name="gift_opening">Abriendo tu regalo…</string>
+    <string name="gift_retry">Volver a intentarlo</string>
+    <string name="gift_no_connection">No se ha podido bajar. Mira que tengas internet y vuelve a intentarlo.</string>
+    <string name="gift_bad_key">Este enlace no abre este regalo. Vuelve a escanear el QR.</string>
+    <string name="gift_bad_link">Este enlace no es de un regalo de Rise.</string>
+    <string name="gift_damaged">El regalo ha llegado mal. Vuelve a intentarlo.</string>
+
+</resources>

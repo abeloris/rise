@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rise</title>
+<style>
+  :root { --bg:#12100e; --card:#1d1a17; --text:#f3ede6; --muted:#a69d93; --accent:#ff8a3d; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font:17px/1.5 system-ui, -apple-system, Roboto, sans-serif; display:flex; justify-content:center; }
+  main { width:100%; max-width:440px; padding:48px 24px; }
+  h1 { font-size:34px; margin:0 0 8px; font-weight:650; }
+  p { color:var(--muted); margin:0 0 28px; }
+  .step { background:var(--card); border-radius:24px; padding:20px; margin-bottom:14px; }
+  .step b { display:block; margin-bottom:4px; }
+  .step span { color:var(--muted); font-size:15px; display:block; margin-bottom:14px; }
+  a.button { display:block; text-align:center; text-decoration:none; font-weight:600; border-radius:999px; padding:15px; background:#2c2723; color:var(--text); }
+  a.button.accent { background:var(--accent); color:#1a0f06; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rise</h1>
+  <p id="intro">Para que «algún día» tenga fecha.</p>
+  <div class="step">
+    <b>1. Instala Rise</b>
+    <span>Android te pedirá permiso para instalar apps desde el navegador.</span>
+    <a class="button" id="apk" href="#">Descargar Rise</a>
+  </div>
+  <div class="step hidden" id="gift">
+    <b>2. Abre tu regalo</b>
+    <span>Cuando ya la tengas, toca aquí y se abre dentro de Rise.</span>
+    <a class="button accent" id="open" href="#">Abrir el regalo</a>
+  </div>
+</main>
+<script>
+  // Nada de nombres ni direcciones aquí: todo sale de la propia dirección de la página.
+  // La llave del regalo va después del «#», que el navegador nunca manda a ningún servidor.
+  const owner = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "";
+  const repo = location.pathname.split("/").filter(Boolean)[0] || "";
+  if (owner && repo) document.getElementById("apk").href = `https://github.com/${owner}/${repo}/releases/latest/download/Rise.apk`;
+  const key = new URLSearchParams(location.hash.slice(1)).get("k");
+  if (key) {
+    const base = location.origin + location.pathname.replace(/[^/]*$/, "");
+    document.getElementById("open").href = `rise://regalo?u=${encodeURIComponent(base + "regalo.bin")}&k=${encodeURIComponent(key)}`;
+    document.getElementById("gift").classList.remove("hidden");
+    document.getElementById("intro").textContent = "Alguien te ha preparado un regalo.";
+  }
+</script>
+</body>
+</html>
