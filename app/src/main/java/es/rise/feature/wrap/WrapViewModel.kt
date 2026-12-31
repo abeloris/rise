@@ -29,7 +29,7 @@ sealed interface WrapUiState {
     /** No hay Wrap o no se entiende: se sale sin más. */
     data object Empty : WrapUiState
 
-    data class Story(val content: WrapContent) : WrapUiState
+    data class Story(val content: WrapContent, val mediaBase: String = "file:///android_asset/wrap/") : WrapUiState
 
     /** [index] == proposals.size: ya está todo contestado. */
     data class Proposals(
@@ -92,7 +92,7 @@ class WrapViewModel(
             wrap.addMemories(content)
             pending = wrap.pendingProposals(content)
             characters = loadCharacters()
-            _uiState.value = if (content.diapositivas.isNotEmpty()) WrapUiState.Story(content) else proposalsOrDone()
+            _uiState.value = if (content.diapositivas.isNotEmpty()) WrapUiState.Story(content, wrap.mediaBase()) else proposalsOrDone()
         }
         viewModelScope.launch {
             userData.boardStickers.collect { board ->

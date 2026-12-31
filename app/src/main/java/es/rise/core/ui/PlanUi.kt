@@ -107,20 +107,12 @@ fun dayText(date: LocalDate): String {
     }
 }
 
-/** "Con Marta", sin repetir el "con" si ya lo han escrito. */
+/** Los nombres de con quién, para donde solo cabe texto: «Marta, Pedro y Los del cole». */
 @Composable
-fun withText(plan: Plan): String? {
-    val who = plan.withWhom.trim().takeIf { it.isNotEmpty() } ?: return null
-    val prefix = stringResource(R.string.with_prefix)
-    return if (who.lowercase().startsWith(prefix.lowercase() + " ")) {
-        who.replaceFirstChar(Char::uppercase)
-    } else {
-        stringResource(R.string.with_someone, who)
-    }
-}
+fun withText(plan: Plan): String? = es.rise.core.model.People.joined(es.rise.core.model.People.parse(plan.withWhom))
 
 @Composable
-fun metaText(plan: Plan): List<String> = listOfNotNull(withText(plan), whenText(plan.whenKind, plan.whenEpochDay))
+fun metaText(plan: Plan): List<String> = listOfNotNull(whenText(plan.whenKind, plan.whenEpochDay))
 
 /** La polaroid de un plan: su foto o, sin foto, el título sobre el color de la categoría. */
 @Composable

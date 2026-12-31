@@ -32,10 +32,11 @@ class SuggestionTest {
     private fun idea(title: String) = PlanWithProgress(Plan(title = title, category = Category.AVENTURAS, status = PlanStatus.ALGUN_DIA), emptyList())
 
     @Test
-    fun onlyWhenThereIsRoomAndTheSameAllDay() {
+    fun alwaysSomeIdeaAndTheSameAllDay() {
         val ideas = listOf(idea("a"), idea("b"), idea("c"))
         val day = java.time.LocalDate.of(2027, 1, 1)
-        assertEquals(null, es.rise.feature.home.pickSuggestion(3, ideas, day))
+        // Sin límite en marcha: con muchos también se sugiere una.
+        org.junit.Assert.assertNotNull(es.rise.feature.home.pickSuggestion(3, ideas, day))
         assertEquals(null, es.rise.feature.home.pickSuggestion(0, emptyList(), day))
         val today = es.rise.feature.home.pickSuggestion(1, ideas, day)
         assertEquals(today, es.rise.feature.home.pickSuggestion(2, ideas, day))

@@ -88,6 +88,15 @@ import es.rise.core.model.Plan
 import es.rise.core.model.Steps
 import es.rise.core.model.PlanKind
 import es.rise.core.model.PlanStatus
+import es.rise.core.model.Dates
+import es.rise.BuildConfig
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.rounded.StarOutline
+import es.rise.core.designsystem.theme.OnAccent
+import es.rise.core.designsystem.theme.Accent
+import androidx.compose.foundation.shape.CircleShape
+import es.rise.core.ui.PeopleField
 import es.rise.core.model.WhenKind
 import es.rise.core.ui.AddResourceButtons
 import es.rise.core.ui.DayPickerDialog
@@ -101,6 +110,7 @@ import es.rise.core.ui.dayText
 import es.rise.core.ui.label
 import es.rise.core.ui.openLink
 import es.rise.feature.plan.MAX_MEMORY_PICK
+import es.rise.feature.plan.MAX_MEMORY_PHOTOS
 import es.rise.navigation.riseViewModel
 import java.time.LocalDate
 import es.rise.core.ui.rememberPhotoPicker
@@ -142,6 +152,8 @@ private fun rememberPhotoDateReader(): PhotoDateReader {
 
 class ResourceActions(
     val addPhotos: (List<Uri>) -> Unit,
+    /** Pone esa foto del recuerdo la primera: la portada. */
+    val makeCover: (key: String) -> Unit = {},
     val addMemories: (List<Uri>) -> Unit,
     val addLink: (url: String, label: String) -> Unit,
     val remove: (key: String) -> Unit,
@@ -165,7 +177,10 @@ fun PlanEditRoute(
     shared: List<String> = emptyList(),
     viewModel: PlanEditViewModel = rememberPhotoDateReader().let { reader ->
         riseViewModel {
-            PlanEditViewModel(planId, it.plans, it.messages, it.appScope, startDone, reader::read, likeId, shared.map(android.net.Uri::parse))
+            PlanEditViewModel(
+                planId, it.plans, it.messages, it.appScope, startDone, reader::read, likeId, shared.map(android.net.Uri::parse),
+                savedUri = { name -> android.net.Uri.fromFile(it.media.file(name)) },
+            )
         }
     },
 ) {
@@ -179,7 +194,7 @@ fun PlanEditRoute(
             setDone = viewModel::setDone,
             close = onDone,
         ),
-        resourceActions = ResourceActions(viewModel::addPhotos, viewModel::addMemories, viewModel::addLink, viewModel::remove),
+        resourceActions = ResourceActions(viewModel::addPhotos, viewModel::makeCover, viewModel::addMemories, viewModel::addLink, viewModel::remove),
     )
 }
 
@@ -227,9 +242,10 @@ private fun PlanForm(
     var nextStep by rememberSaveable { mutableStateOf(base.nextStep) }
     var obstacle by rememberSaveable { mutableStateOf(base.obstacle) }
     var memoryNote by rememberSaveable { mutableStateOf(base.memoryNote) }
-    var doneDay by rememberSaveable { mutableLongStateOf(LocalDate.now().toEpochDay()) }
+    val savedDay = base.achievedAt?.takeIf { !state.isNew }?.let { Dates.dateOf(it).toEpochDay() }
+    var doneDay by rememberSaveable { mutableLongStateOf(savedDay ?: LocalDate.now().toEpochDay()) }
     // Si el día lo ha elegido uno a mano, las fotos ya no lo cambian.
-    var doneDayTouched by rememberSaveable { mutableStateOf(false) }
+    var doneDayTouched by rememberSaveable { mutableStateOf(savedDay != null) }
     // Los detalles que se ven: los que ya tienen algo y los que se han ido añadiendo con sus botones.
     var shown by rememberSaveable {
         mutableStateOf(
@@ -237,8 +253,6 @@ private fun PlanForm(
                 if (base.whenKind != WhenKind.SIN_FECHA) add(Detail.CUANDO.name)
                 if (base.withWhom.isNotBlank()) add(Detail.CON_QUIEN.name)
                 if (base.nextStep.isNotBlank()) add(Detail.PASOS.name)
-                if (base.reason.isNotBlank()) add(Detail.POR_QUE.name)
-                if (base.obstacle.isNotBlank()) add(Detail.FRENO.name)
                 if (base.reminder.isNotBlank()) add(Detail.AVISO.name)
                 if (state.planning.isNotEmpty()) add(Detail.FOTOS.name)
             },
@@ -256,8 +270,9 @@ private fun PlanForm(
     LaunchedEffect(photoDay) {
         if (!doneDayTouched) doneDay = photoDay ?: LocalDate.now().toEpochDay()
     }
-    val memoryPicker = rememberPhotoPicker(MAX_MEMORY_PICK) { uris ->
-        if (uris.isNotEmpty()) resourceActions.addMemories(uris)
+    val memoryRoom = MAX_MEMORY_PHOTOS - state.memories.size
+    val memoryPicker = rememberPhotoPicker(memoryRoom.coerceAtLeast(1)) { uris ->
+        if (uris.isNotEmpty() && memoryRoom > 0) resourceActions.addMemories(uris.take(memoryRoom))
     }
     val pickMemories = memoryPicker.launch
 
@@ -299,7 +314,16 @@ private fun PlanForm(
                 modifier = Modifier.weight(1f).padding(start = 16.dp),
             )
             if (!state.isNew) {
-                TextButton(onClick = { actions.save(edited(), false) }, enabled = canSave) { Text(stringResource(R.string.action_save)) }
+                TextButton(
+                    onClick = {
+                        // Un recuerdo: si se ha cambiado el día, se cambia cuándo fue.
+                        val plan = edited()
+                        val changed = done && savedDay != null && savedDay != doneDay
+                        val achievedAt = LocalDate.ofEpochDay(doneDay).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                        actions.save(if (changed) plan.copy(achievedAt = achievedAt) else plan, false)
+                    },
+                    enabled = canSave,
+                ) { Text(stringResource(R.string.action_save)) }
             }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -362,10 +386,11 @@ private fun PlanForm(
                         reading = state.readingDates,
                         hasPhotos = state.memories.isNotEmpty(),
                         touched = doneDayTouched,
+                        photoDays = state.photoDays,
                         onDay = { doneDay = it; doneDayTouched = true },
                         onUsePhoto = { day -> doneDay = day; doneDayTouched = false },
                     )
-                    Field(stringResource(R.string.field_with), withWhom, { withWhom = it }, placeholder = stringResource(R.string.hint_with))
+                    PeopleField(withWhom, { withWhom = it }, state.knownPeople)
                     Field(
                         stringResource(R.string.field_memory_note),
                         memoryNote,
@@ -382,10 +407,8 @@ private fun PlanForm(
                         Box(Modifier.animateContentSize(tween(140))) {
                             when (detail) {
                                 Detail.CUANDO -> WhenPicker(whenKind, whenDay, { k, d -> whenKind = k; whenDay = d }, plan = { edited() })
-                                Detail.CON_QUIEN -> Field(stringResource(R.string.field_with), withWhom, { withWhom = it }, placeholder = stringResource(R.string.hint_with))
+                                Detail.CON_QUIEN -> PeopleField(withWhom, { withWhom = it }, state.knownPeople)
                                 Detail.PASOS -> Field(stringResource(R.string.field_steps), nextStep, { nextStep = it }, placeholder = stringResource(R.string.hint_steps), singleLine = false)
-                                Detail.POR_QUE -> Field(stringResource(R.string.field_reason), reason, { reason = it }, placeholder = stringResource(R.string.hint_reason), singleLine = false)
-                                Detail.FRENO -> Field(stringResource(R.string.field_obstacle), obstacle, { obstacle = it }, placeholder = stringResource(R.string.hint_obstacle), singleLine = false)
                                 Detail.AVISO -> Field(stringResource(R.string.field_reminder), reminder, { reminder = it }, placeholder = stringResource(R.string.hint_reminder))
                                 Detail.FOTOS -> ResourcesEditor(state.planning, resourceActions)
                             }
@@ -430,8 +453,8 @@ private fun PlanForm(
                     }
                     TonalButton(stringResource(R.string.action_save_someday), { if (canSave) actions.save(edited(), false) }, Modifier.fillMaxWidth(), enabled = canSave)
                 }
-                // Para apuntar varios seguidos sin salir del editor.
-                TextButton(
+                // Para apuntar varios seguidos (solo en la de pruebas: Rise es para lo especial, no para listas).
+                if (BuildConfig.PRUEBAS) TextButton(
                     onClick = { if (done) saveDone(true) else if (canSave) actions.save(edited(), true) },
                     enabled = canSave,
                     modifier = Modifier.fillMaxWidth(),
@@ -452,8 +475,6 @@ private enum class Detail(@param:StringRes val label: Int, val icon: ImageVector
     CUANDO(R.string.field_when, Icons.Rounded.Event),
     CON_QUIEN(R.string.field_with, Icons.Rounded.Group),
     PASOS(R.string.field_steps, Icons.Rounded.Flag),
-    POR_QUE(R.string.field_reason, Icons.Rounded.Favorite),
-    FRENO(R.string.field_obstacle, Icons.Rounded.Terrain),
     FOTOS(R.string.detail_photos, Icons.Rounded.AddPhotoAlternate),
     AVISO(R.string.field_reminder, Icons.AutoMirrored.Rounded.Notes, offered = false),
 }
@@ -484,6 +505,7 @@ private fun DoneDay(
     reading: Boolean,
     hasPhotos: Boolean,
     touched: Boolean,
+    photoDays: List<LocalDate>,
     onDay: (Long) -> Unit,
     onUsePhoto: (Long) -> Unit,
 ) {
@@ -496,7 +518,22 @@ private fun DoneDay(
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
         Pill(dayText(LocalDate.ofEpochDay(day)), true, { picking = true })
-        val fromPhoto = photoDate != null && !touched
+        // Fotos de varios días: se elige cuál es el del recuerdo.
+        if (photoDays.size > 1) {
+            Text(
+                stringResource(R.string.done_photo_days),
+                style = MaterialTheme.typography.bodySmall,
+                color = TextMuted,
+                modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 8.dp),
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                photoDays.forEach { d ->
+                    val epoch = d.toEpochDay()
+                    Pill(dayText(d), epoch == day, { onDay(epoch) })
+                }
+            }
+        }
+        val fromPhoto = photoDate != null && !touched && photoDays.size <= 1
         val (icon, text) = when {
             reading -> Icons.Rounded.HourglassEmpty to stringResource(R.string.done_date_reading)
             fromPhoto -> when (photoDate!!.source) {
@@ -514,7 +551,7 @@ private fun DoneDay(
                 Text(text, style = MaterialTheme.typography.bodySmall, color = TextMuted, modifier = Modifier.padding(start = 8.dp))
             }
         }
-        if (photoDate != null && touched && photoDate.date.toEpochDay() != day) {
+        if (photoDate != null && touched && photoDays.size <= 1 && photoDate.date.toEpochDay() != day) {
             TextButton(onClick = { onUsePhoto(photoDate.date.toEpochDay()) }) {
                 Text(stringResource(R.string.done_date_use_photo, dayText(photoDate.date)))
             }
@@ -575,11 +612,29 @@ private fun MemoryPhotos(photos: List<DraftResource>, actions: ResourceActions, 
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(photos, key = { it.key }) { item ->
+            itemsIndexed(photos, key = { _, it -> it.key }) { index, item ->
                 val model = item.photoModel()
-                PhotoThumb(model, onClick = { viewing = model }, onRemove = { actions.remove(item.key) }, modifier = Modifier.animateItem())
+                Box(Modifier.animateItem()) {
+                    PhotoThumb(model, onClick = { viewing = model }, onRemove = { actions.remove(item.key) })
+                    // La portada lo dice; las demás llevan una estrella para pasar a ser la portada.
+                    if (index == 0) {
+                        Text(
+                            stringResource(R.string.memory_is_cover),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = OnAccent,
+                            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(CircleShape).background(Accent).padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    } else {
+                        IconButton(
+                            onClick = { actions.makeCover(item.key) },
+                            modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).size(28.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape),
+                        ) {
+                            Icon(Icons.Rounded.StarOutline, contentDescription = stringResource(R.string.memory_use_as_cover), tint = Color.White, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
             }
-            item(key = "add") {
+            if (photos.size < MAX_MEMORY_PHOTOS) item(key = "add") {
                 Column(
                     Modifier.size(96.dp).clip(MaterialTheme.shapes.large).background(Surface2).clickable(onClick = pick),
                     verticalArrangement = Arrangement.Center,
@@ -592,7 +647,7 @@ private fun MemoryPhotos(photos: List<DraftResource>, actions: ResourceActions, 
         }
         if (photos.isNotEmpty()) {
             Text(
-                stringResource(R.string.memories_first_is_cover),
+                stringResource(R.string.memories_first_is_cover, MAX_MEMORY_PHOTOS),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextFaint,
                 modifier = Modifier.padding(start = 4.dp, top = 6.dp),

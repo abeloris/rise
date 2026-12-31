@@ -2,6 +2,7 @@ package es.rise.core.data
 
 import android.content.res.AssetManager
 import es.rise.core.model.Links
+import es.rise.core.model.MemoryPages
 import es.rise.core.model.MAX_EN_MARCHA
 import es.rise.core.model.PlanResource
 import es.rise.core.model.ResourceKind
@@ -29,6 +30,12 @@ interface WrapRepository {
 
     /** Un fichero de texto del Wrap (los personajes y sus SVG); null si no está. */
     suspend fun readText(name: String): String?
+
+    /**
+     * Dónde están las fotos y vídeos del Wrap, acabado en «/»: el regalo descargado
+     * (`files/regalo/`) o, si no hay, `assets/wrap` (solo en la de pruebas).
+     */
+    fun mediaBase(): String = "file:///android_asset/wrap/"
 }
 
 /** Los recuerdos ya metidos se apuntan con este prefijo junto a las propuestas contestadas. */
@@ -46,6 +53,11 @@ class AssetsWrapRepository(
         val gift = giftDir?.let { java.io.File(it, "historia.json") }
         if (gift != null && gift.isFile) return runCatching { java.io.File(giftDir, name).inputStream() }.getOrNull()
         return runCatching { assets.open("wrap/$name") }.getOrNull()
+    }
+
+    override fun mediaBase(): String {
+        val dir = giftDir?.takeIf { java.io.File(it, "historia.json").isFile } ?: return super.mediaBase()
+        return android.net.Uri.fromFile(dir).toString().trimEnd('/') + "/"
     }
 
     override suspend fun content(): WrapContent? = withContext(Dispatchers.IO) {
@@ -79,10 +91,20 @@ class AssetsWrapRepository(
         content.recuerdos.filter { MEMORY_PREFIX + it.id !in done }.forEach { memory ->
             val plan = memory.toPlan()
             plans.save(plan)
+            val copied = mutableMapOf<String, String>()
             memory.fotos.forEachIndexed { i, photo ->
                 val name = copyAsset(photo) ?: return@forEachIndexed
+                copied[photo] = name
                 // Para que salgan en orden aunque se copien en el mismo milisegundo.
                 plans.addResource(PlanResource(planId = plan.id, kind = ResourceKind.RECUERDO, value = name, createdAt = plan.createdAt + i))
+            }
+            // Su corchito, con los nombres de las fotos ya copiadas.
+            memory.pagina?.let { page ->
+                val items = page.items.mapNotNull { item ->
+                    if (item.photo == null) item else copied[item.photo]?.let { item.copy(photo = it) }
+                }
+                val hidden = page.hidden.map { copied[it] ?: it }
+                plans.setPage(plan.id, MemoryPages.write(page.copy(items = items, hidden = hidden)))
             }
             userData.addWrapDecided(MEMORY_PREFIX + memory.id)
         }

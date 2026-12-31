@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.rise.BuildConfig
@@ -88,13 +89,12 @@ import es.rise.feature.story.Pop
 import es.rise.feature.story.StorySlide
 import es.rise.navigation.riseViewModel
 
-private const val ASSETS = "wrap"
-
-fun WrapContent.toSlides(): List<StorySlide> = diapositivas.mapIndexed { i, s ->
+/** [base]: dónde están los ficheros, acabado en «/» (el regalo descargado o `assets/wrap`). */
+fun WrapContent.toSlides(base: String): List<StorySlide> = diapositivas.mapIndexed { i, s ->
     StorySlide(
         key = "wrap-$i",
-        image = s.foto?.let { "file:///android_asset/$ASSETS/$it" },
-        video = s.video?.let { "asset:///$ASSETS/$it".toUri() },
+        image = s.foto?.let { base + Uri.encode(it) },
+        video = s.video?.let { (base + Uri.encode(it)).toUri() },
         title = s.texto,
         text = s.detalle,
         background = WrapParser.parseColor(s.color)?.let { Color(it) },
@@ -145,7 +145,7 @@ fun WrapScreen(
             Box(Modifier.fillMaxSize().background(Black))
         }
         is WrapUiState.Story -> {
-            val slides = remember(state.content) { state.content.toSlides() }
+            val slides = remember(state.content, state.mediaBase) { state.content.toSlides(state.mediaBase) }
             val hint = stringResource(R.string.wrap_tap_hint)
             VerticalStory(slides, hint, onStoryFinished)
         }
@@ -217,12 +217,8 @@ private fun ProposalCard(proposal: WrapProposal) {
             Text(stringResource(category.label), style = MaterialTheme.typography.labelLarge, color = TextMuted)
             Spacer(Modifier.height(12.dp))
             Entrance(0) { Text(proposal.titulo, style = MaterialTheme.typography.headlineMedium, color = TextPrimary) }
-            if (proposal.motivo.isNotBlank()) {
-                Spacer(Modifier.height(12.dp))
-                Entrance(1) { Text(proposal.motivo, style = MaterialTheme.typography.bodyLarge, color = TextMuted) }
-            }
             val (kind, day) = proposal.whenKindAndDay()
-            val meta = listOfNotNull(proposal.conQuien.trim().takeIf { it.isNotEmpty() }, whenText(kind, day))
+            val meta = listOfNotNull(es.rise.core.model.People.joined(es.rise.core.model.People.parse(proposal.conQuien)), whenText(kind, day))
             if (meta.isNotEmpty()) {
                 Spacer(Modifier.height(20.dp))
                 Entrance(2) {

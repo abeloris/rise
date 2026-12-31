@@ -32,6 +32,8 @@ data class WrapMemory(
     val motivo: String = "",
     @SerialName("lo_mejor") val loMejor: String = "",
     val fotos: List<String> = emptyList(),
+    /** Su corchito, si se colocó a mano en `regalo.html` (las fotos, con los nombres de aquí). */
+    val pagina: MemoryPage? = null,
 ) {
     fun toPlan(now: Long = System.currentTimeMillis()): Plan {
         val day = fecha?.let { runCatching { LocalDate.parse(it.trim()) }.getOrNull() }

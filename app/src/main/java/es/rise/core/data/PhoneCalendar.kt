@@ -65,10 +65,9 @@ object PhoneCalendar {
 
     /** Lo que ayuda ese día: con quién, el primer paso, el aviso y por qué. */
     fun description(context: Context, plan: Plan): String? = listOfNotNull(
-        plan.withWhom.takeIf { it.isNotBlank() }?.let { context.getString(R.string.calendar_with, it) },
+        es.rise.core.model.People.joined(es.rise.core.model.People.parse(plan.withWhom))?.let { context.getString(R.string.calendar_with, it) },
         plan.firstStep.takeIf { it.isNotBlank() }?.let { context.getString(R.string.calendar_next_step, it) },
         plan.reminder.takeIf { it.isNotBlank() },
-        plan.reason.takeIf { it.isNotBlank() }?.let { context.getString(R.string.calendar_reason, it) },
     ).joinToString("\n").ifEmpty { null }
 
     /** El último evento que hay ahora: lo que se cree después tendrá un número mayor. */

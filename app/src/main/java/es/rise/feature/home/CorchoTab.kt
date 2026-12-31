@@ -133,7 +133,8 @@ fun CorchoTab(
     val cork = Modifier.corkBackground(style.background, dark, Black, TextFaint.copy(alpha = 0.35f))
     val boardBackground = Modifier.corkBackground(style.background, dark, Black, TextFaint.copy(alpha = 0.35f), bleed = 4000.dp)
     if (plans.isEmpty() && dumps.isEmpty()) {
-        Column(Modifier.fillMaxSize().then(cork)) {
+        // La lista de recuerdos va lisa: el corcho está dentro de cada recuerdo.
+        Column(Modifier.fillMaxSize().background(Black)) {
             header {}
             EmptyState(
                 icon = Icons.Rounded.PushPin,

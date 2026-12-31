@@ -90,7 +90,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.rise.R
-import es.rise.feature.plan.MAX_MEMORY_PICK
+import es.rise.feature.plan.MAX_MEMORY_PHOTOS
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import es.rise.core.designsystem.component.AccentButton
@@ -234,10 +234,12 @@ private fun PlanDetail(item: PlanWithProgress, enMarcha: List<Plan>, actions: Pl
     var deletingResource by remember { mutableStateOf<PlanResource?>(null) }
     var pinning by rememberSaveable { mutableStateOf(false) }
     var toGallery by rememberSaveable { mutableStateOf(false) }
-    val photoPicker = rememberPhotoPicker(MAX_MEMORY_PICK) { uris ->
-        if (uris.isNotEmpty()) actions.addMemories(uris)
+    val room = MAX_MEMORY_PHOTOS - item.memories.size
+    val photoPicker = rememberPhotoPicker(room.coerceAtLeast(1)) { uris ->
+        if (uris.isNotEmpty() && room > 0) actions.addMemories(uris.take(room))
     }
-    val pickPhoto = photoPicker.launch
+    val fullText = stringResource(R.string.memories_full, MAX_MEMORY_PHOTOS)
+    val pickPhoto = { if (room > 0) photoPicker.launch() else android.widget.Toast.makeText(context, fullText, android.widget.Toast.LENGTH_SHORT).show() }
     val polaroidStyle = LocalPolaroidStyle.current
     val exportStyle = ExportStyle(
         tint = plan.category.tint.toArgb(),
@@ -506,14 +508,13 @@ private fun Info(plan: Plan, modifier: Modifier = Modifier) {
         plan.steps.takeIf { it.isNotEmpty() && plan.status != PlanStatus.CONSEGUIDO }?.let {
             Triple(Icons.Rounded.Flag, if (it.size == 1) R.string.field_next_step else R.string.field_steps, it.joinToString("\n"))
         },
-        withText(plan)?.let { Triple(Icons.Rounded.Group, R.string.field_with, it) },
         whenText(plan.whenKind, plan.whenEpochDay)?.let { Triple(Icons.Rounded.Event, R.string.field_when, it) },
-        plan.reason.takeIf { it.isNotBlank() }?.let { Triple(Icons.Rounded.Favorite, R.string.field_reason, it) },
         plan.reminder.takeIf { it.isNotBlank() }?.let { Triple(Icons.AutoMirrored.Rounded.Notes, R.string.field_reminder, it) },
-        plan.obstacle.takeIf { it.isNotBlank() }?.let { Triple(Icons.Rounded.Terrain, R.string.field_obstacle, it) },
         plan.memoryNote.takeIf { it.isNotBlank() }?.let { Triple(Icons.Rounded.AutoAwesome, R.string.field_memory_note, it) },
     )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(GroupGap)) {
+        // Con quién: sus etiquetas, una personita por cada uno.
+        es.rise.core.ui.PeopleChips(es.rise.core.model.People.parse(plan.withWhom), Modifier.padding(start = 4.dp, bottom = 10.dp))
         rows.forEachIndexed { index, (icon, label, value) ->
             InfoRow(icon, stringResource(label), value, index, rows.size)
         }

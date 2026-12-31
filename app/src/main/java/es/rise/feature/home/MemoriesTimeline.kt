@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Brush
 import es.rise.core.designsystem.theme.Surface1
@@ -61,6 +61,10 @@ import es.rise.core.model.PlanWithProgress
 import es.rise.core.ui.DumpPiece
 import es.rise.core.ui.PhotoViewer
 import es.rise.core.ui.label
+import es.rise.R
+import es.rise.core.designsystem.component.PillRow
+import es.rise.core.model.Category
+import androidx.compose.runtime.saveable.rememberSaveable
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -83,8 +87,13 @@ fun MemoriesTimeline(
     modifier: Modifier = Modifier,
 ) {
     val locale = remember { Locale.forLanguageTag("es-ES") }
-    val byYear = remember(plans) {
-        plans.groupBy { item -> item.plan.achievedAt?.let { Dates.dateOf(it).year } }
+    // Por categoría: solo se ofrecen las que tienen algo, y solo si hay más de una.
+    var filter by rememberSaveable { mutableStateOf<Category?>(null) }
+    val categories = remember(plans) { Category.entries.filter { c -> plans.any { it.plan.category == c } } }
+    if (filter != null && filter !in categories) filter = null
+    val shown = remember(plans, filter) { plans.filter { filter == null || it.plan.category == filter } }
+    val byYear = remember(shown) {
+        shown.groupBy { item -> item.plan.achievedAt?.let { Dates.dateOf(it).year } }
             .entries.sortedByDescending { it.key ?: 0 }
     }
     val byId = remember(plans) { plans.associateBy { it.plan.id } }
@@ -105,10 +114,23 @@ fun MemoriesTimeline(
                 }
             }
         }
+        if (categories.size > 1) {
+            item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
+                PillRow(
+                    options = listOf<Category?>(null) + categories,
+                    selected = filter,
+                    label = { it?.let { c -> stringResource(c.label) } ?: stringResource(R.string.filter_all) },
+                    onSelect = { filter = it },
+                    contentPadding = PaddingValues(0.dp),
+                )
+            }
+        }
         byYear.forEach { (year, items) ->
             item(key = "y-$year", span = { GridItemSpan(maxLineSpan) }) { YearHeader(year) }
-            gridItems(items, key = { it.plan.id }) { item ->
-                MemoryCover(item, locale, onOpen = { onOpenStory(item.plan.id) }, onLongOpen = { onOpenPlan(item.plan.id) })
+            // Como una revista: una portada grande y luego cuatro pequeñas; sin huecos al final.
+            fun wide(i: Int) = i % 5 == 0 || (i == items.lastIndex && (i % 5) % 2 == 1)
+            gridItemsIndexed(items, key = { _, it -> it.plan.id }, span = { i, _ -> GridItemSpan(if (wide(i)) maxLineSpan else 1) }) { i, item ->
+                MemoryCover(item, locale, wide = wide(i), onOpen = { onOpenStory(item.plan.id) }, onLongOpen = { onOpenPlan(item.plan.id) })
             }
         }
     }
@@ -134,21 +156,21 @@ private fun YearHeader(year: Int?) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MemoryCover(item: PlanWithProgress, locale: Locale, onOpen: () -> Unit, onLongOpen: () -> Unit) {
+private fun MemoryCover(item: PlanWithProgress, locale: Locale, wide: Boolean, onOpen: () -> Unit, onLongOpen: () -> Unit) {
     val plan = item.plan
     val day: LocalDate? = plan.achievedAt?.let { Dates.dateOf(it) }
     val date = day?.let { "${it.dayOfMonth} ${it.month.getDisplayName(TextStyle.SHORT, locale).trimEnd('.').uppercase(locale)}" }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(if (wide) 24.dp else 18.dp)
     val cover = item.cover
     Box(
-        Modifier.fillMaxWidth().aspectRatio(4f / 5f).clip(shape).background(Surface1)
+        Modifier.fillMaxWidth().aspectRatio(if (wide) 4f / 3.4f else 4f / 5f).clip(shape).background(Surface1)
             .combinedClickable(onClick = onOpen, onLongClick = onLongOpen),
     ) {
         if (cover != null) {
             MediaImage(cover, Modifier.fillMaxSize(), hidden = plan.blurPhotos)
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient((if (wide) 0.35f else 0.45f) to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
         } else {
-            val note = plan.memoryNote.trim().ifEmpty { plan.reason.trim() }
+            val note = plan.memoryNote.trim()
             Column(Modifier.fillMaxSize().padding(14.dp)) {
                 Icon(plan.category.icon, contentDescription = null, tint = TextMuted, modifier = Modifier.size(22.dp))
                 if (note.isNotEmpty()) {
@@ -157,7 +179,7 @@ private fun MemoryCover(item: PlanWithProgress, locale: Locale, onOpen: () -> Un
                 }
             }
         }
-        Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).padding(if (wide) 18.dp else 12.dp)) {
             if (date != null) {
                 Text(
                     date,
@@ -167,11 +189,23 @@ private fun MemoryCover(item: PlanWithProgress, locale: Locale, onOpen: () -> Un
             }
             Text(
                 plan.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = if (wide) MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold) else MaterialTheme.typography.titleMedium,
                 color = if (cover != null) Color.White else TextPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            // En las grandes, el principio de «Cómo fue»: lo que hace que no sea una foto más.
+            val note = plan.memoryNote.trim()
+            if (wide && cover != null && note.isNotEmpty()) {
+                Text(
+                    note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.8f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
     }
 }

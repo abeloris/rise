@@ -72,6 +72,10 @@ sealed interface PlanEditUiState {
         val photoDate: PhotoDate? = null,
         /** Las fotos del recuerdo nuevas cuya fecha aún se está leyendo. */
         val readingDates: Boolean = false,
+        /** Los días distintos que dicen las fotos del recuerdo, del más antiguo al más nuevo (para elegir uno). */
+        val photoDays: List<LocalDate> = emptyList(),
+        /** Las etiquetas de con quién ya usadas en otros planes. */
+        val knownPeople: List<es.rise.core.model.Person> = emptyList(),
     ) : PlanEditUiState {
         val memories: List<DraftResource> get() = resources.filter { it.isMemory }
         val planning: List<DraftResource> get() = resources.filterNot { it.isMemory }
@@ -94,6 +98,8 @@ class PlanEditViewModel(
     likeId: String? = null,
     /** Fotos compartidas desde otra app: van al recuerdo (o, en un plan, a sus fotos). */
     shared: List<Uri> = emptyList(),
+    /** Dónde está una foto ya guardada (para leer su fecha al editar un recuerdo). */
+    private val savedUri: (String) -> Uri? = { null },
 ) : ViewModel() {
     // El borrador de un plan nuevo; "Guardar y añadir otro" lo cambia por uno limpio.
     private val draft = MutableStateFlow(newDraft())
@@ -119,8 +125,18 @@ class PlanEditViewModel(
         }
         if (planId != null) {
             viewModelScope.launch {
-                original = plans.plans.first().firstOrNull { it.plan.id == planId }?.resources.orEmpty()
-                resources.value = original.map(DraftResource::Saved)
+                val item = plans.plans.first().firstOrNull { it.plan.id == planId }
+                original = item?.resources.orEmpty()
+                // La portada, la primera (es la que se elige aquí).
+                val cover = item?.cover
+                resources.value = original.sortedBy { if (it.kind == ResourceKind.RECUERDO && it.value == cover) 0 else 1 }.map(DraftResource::Saved)
+                // Al editar un recuerdo, los días de sus fotos, para poder elegir uno.
+                original.filter { it.kind == ResourceKind.RECUERDO }.forEach { saved ->
+                    launch {
+                        val date = savedUri(saved.value)?.let { uri -> runCatching { readDate(uri) }.getOrNull() }
+                        photoDates.update { it + (saved.id to date) }
+                    }
+                }
             }
         }
     }
@@ -138,12 +154,28 @@ class PlanEditViewModel(
                     done = isDone,
                     photoDate = PhotoDates.best(memories.mapNotNull { dates[it] }),
                     readingDates = memories.any { it !in dates },
+                    photoDays = days(memories, dates),
+                    knownPeople = es.rise.core.model.People.known(all.map { it.plan }),
                 )
             } else {
                 val plan = all.firstOrNull { it.plan.id == planId }?.plan ?: return@combine PlanEditUiState.NotFound
-                PlanEditUiState.Ready(plan, isNew = false, canStart = false, resources = drafts)
+                val isMemory = plan.status == PlanStatus.CONSEGUIDO
+                val memories = drafts.filter { it.isMemory }.map { it.key }
+                PlanEditUiState.Ready(
+                    plan,
+                    isNew = false,
+                    canStart = false,
+                    resources = drafts,
+                    done = isMemory,
+                    photoDate = if (isMemory) PhotoDates.best(memories.mapNotNull { dates[it] }) else null,
+                    photoDays = if (isMemory) days(memories, dates) else emptyList(),
+                    knownPeople = es.rise.core.model.People.known(all.map { it.plan }),
+                )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanEditUiState.Loading)
+
+    private fun days(keys: List<String>, dates: Map<String, PhotoDate?>): List<LocalDate> =
+        keys.mapNotNull { dates[it]?.date }.distinct().sorted()
 
     fun setDone(value: Boolean) {
         if (planId == null) done.value = value
@@ -162,13 +194,23 @@ class PlanEditViewModel(
         }
     }
 
+    /** Esa foto del recuerdo pasa a ser la primera (la portada). */
+    fun makeCover(key: String) = resources.update { list ->
+        val all = list.orEmpty()
+        val chosen = all.firstOrNull { it.key == key && it.isMemory } ?: return@update all
+        val rest = all - chosen
+        val at = rest.indexOfFirst { it.isMemory }.let { if (it < 0) rest.size else it }
+        rest.take(at) + chosen + rest.drop(at)
+    }
+
     fun addLink(url: String, label: String) = resources.update { it.orEmpty() + DraftResource.NewLink(url, label) }
 
     fun remove(key: String) = resources.update { list -> list?.filterNot { it.key == key } }
 
     /** [another]: después, un formulario limpio para crear otro (se queda en el mismo modo). */
     fun save(plan: Plan, another: Boolean = false) {
-        val drafts = planningDrafts()
+        // Un recuerdo guarda también sus fotos; un plan, solo las de prepararlo.
+        val drafts = if (plan.status == PlanStatus.CONSEGUIDO) resources.value.orEmpty() else planningDrafts()
         appScope.launch {
             plans.save(plan)
             saveResources(plan.id, drafts)
@@ -222,5 +264,21 @@ class PlanEditViewModel(
             }
         }
         if (failed) messages.show(R.string.message_file_failed)
+        // La portada: la primera foto del recuerdo de la lista. Las nuevas se guardan en orden,
+        // así que la n-ésima nueva es la n-ésima foto que no estaba.
+        val memoryDrafts = drafts.filter { it.isMemory }
+        val first = memoryDrafts.firstOrNull() ?: return
+        val name = when (first) {
+            is DraftResource.Saved -> first.resource.value
+            is DraftResource.NewPhoto -> {
+                val before = original.mapTo(HashSet()) { it.id }
+                val added = plans.plans.first().firstOrNull { it.plan.id == planId }?.resources.orEmpty()
+                    .filter { it.kind == ResourceKind.RECUERDO && it.id !in before }.sortedBy { it.createdAt }
+                added.getOrNull(memoryDrafts.filterIsInstance<DraftResource.NewPhoto>().indexOf(first))?.value
+            }
+            is DraftResource.NewLink -> null
+        } ?: return
+        val current = plans.plans.first().firstOrNull { it.plan.id == planId }
+        if (current != null && current.cover != name) plans.setCover(planId, name)
     }
 }

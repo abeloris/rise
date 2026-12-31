@@ -22,12 +22,12 @@ import es.rise.RiseApp
  * Con [silhouette], solo la forma en ese color: así se ve uno sin desbloquear.
  */
 @Composable
-fun StickerImage(file: String, modifier: Modifier = Modifier, silhouette: Color? = null) {
+fun StickerImage(file: String, modifier: Modifier = Modifier, silhouette: Color? = null, trim: Boolean = false) {
     val images = (LocalContext.current.applicationContext as? RiseApp)?.container?.stickers
     BoxWithConstraints(modifier) {
         val width = constraints.maxWidth
-        val bitmap: ImageBitmap? by produceState<ImageBitmap?>(null, file, width, images) {
-            value = images?.bitmap(file, width)?.asImageBitmap()
+        val bitmap: ImageBitmap? by produceState<ImageBitmap?>(null, file, width, images, trim) {
+            value = (if (trim) images?.trimmedBitmap(file, width) else images?.bitmap(file, width))?.asImageBitmap()
         }
         bitmap?.let {
             Image(

@@ -287,6 +287,7 @@ fun HomeScreen(
                     tab = HomeTab.EN_MARCHA
                 },
                 onDismiss = { startId = null },
+                known = es.rise.core.model.People.known(all.map { it.plan }),
             )
         }
     }

@@ -56,6 +56,9 @@ interface PlansRepository {
     /** Que Rise vuelva a colocarlas todas en orden. */
     suspend fun clearBoard()
 
+    /** Guarda la página de un recuerdo (JSON de [es.rise.core.model.MemoryPages]); null: la coloca Rise. */
+    suspend fun setPage(planId: String, page: String?) {}
+
     /** Guarda una foto que ya está en `media/` (por ejemplo, copiada de los assets). */
     suspend fun addResource(resource: PlanResource)
 
@@ -140,6 +143,8 @@ class OfflinePlansRepository(
         dao.placeOnBoard(positions, raised, System.currentTimeMillis())
 
     override suspend fun clearBoard() = dao.clearBoard()
+
+    override suspend fun setPage(planId: String, page: String?) = dao.setPage(planId, page)
 
     override suspend fun setCover(planId: String, name: String?) {
         val current = dao.plan(planId)?.asModel() ?: return

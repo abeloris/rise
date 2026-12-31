@@ -66,6 +66,7 @@ data class PlanEntity(
     val boardX: Float? = null,
     val boardY: Float? = null,
     @ColumnInfo(defaultValue = "0") val boardZ: Long = 0,
+    val page: String? = null,
 )
 
 @Entity(
@@ -144,6 +145,7 @@ fun PlanEntity.asModel() = Plan(
     boardX = boardX,
     boardY = boardY,
     boardZ = boardZ,
+    page = page,
 )
 
 fun Plan.asEntity() = PlanEntity(
@@ -161,6 +163,7 @@ fun Plan.asEntity() = PlanEntity(
     boardX = boardX,
     boardY = boardY,
     boardZ = boardZ,
+    page = page,
 )
 
 fun ProgressEntity.asModel() = Progress(id, planId, epochDay, note, media, mediaType, createdAt)
@@ -205,6 +208,9 @@ interface PlanDao {
 
     @Upsert
     suspend fun upsert(plan: PlanEntity)
+
+    @Query("UPDATE plans SET page = :page WHERE id = :id")
+    suspend fun setPage(id: String, page: String?)
 
     @Query("UPDATE plans SET boardX = :x, boardY = :y WHERE id = :id")
     suspend fun setBoardPosition(id: String, x: Float, y: Float)
@@ -312,9 +318,9 @@ interface PlanDao {
 // Room hace las migraciones solo, a partir de los esquemas de app/schemas.
 @Database(
     entities = [PlanEntity::class, ProgressEntity::class, ResourceEntity::class, DumpEntity::class],
-    version = 7,
+    version = 8,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8)],
 )
 abstract class RiseDatabase : RoomDatabase() {
     abstract fun plans(): PlanDao

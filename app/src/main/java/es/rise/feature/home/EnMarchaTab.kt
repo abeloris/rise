@@ -1,5 +1,8 @@
 package es.rise.feature.home
 
+import es.rise.core.model.people
+import es.rise.core.ui.PeopleChips
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -116,7 +119,7 @@ fun EnMarchaTab(
     LazyColumn(contentPadding = PaddingValues(bottom = 112.dp)) {
         item(key = "header") { header() }
         item(key = "now-title") {
-            SectionHeading(stringResource(R.string.tab_en_marcha), stringResource(R.string.section_now_hint, MAX_EN_MARCHA))
+            SectionHeading(stringResource(R.string.tab_en_marcha))
         }
         if (plans.isEmpty()) {
             item(key = "now-empty") {
@@ -141,7 +144,7 @@ fun EnMarchaTab(
         }
         if (ideas.isNotEmpty()) {
             item(key = "later-title") {
-                SectionHeading(stringResource(R.string.tab_algun_dia), stringResource(R.string.section_later_hint), Modifier.padding(top = 12.dp))
+                SectionHeading(stringResource(R.string.tab_algun_dia), Modifier.padding(top = 12.dp))
             }
             itemsIndexed(ideas, key = { _, plan -> plan.id }) { index, plan ->
                 IdeaRow(
@@ -157,16 +160,17 @@ fun EnMarchaTab(
     }
 }
 
-/** El título de una parte de la lista, con una línea que explica qué va ahí. */
+/** El título de una parte de la lista, sin explicaciones. */
 @Composable
-private fun SectionHeading(title: String, hint: String, modifier: Modifier = Modifier) {
-    Column(modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
+private fun SectionHeading(title: String, modifier: Modifier = Modifier) {
+    Column(modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 14.dp)) {
+        Box(Modifier.width(22.dp).height(3.dp).background(Accent))
         Text(
-            title.uppercase(),
-            style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 2.sp, fontWeight = FontWeight.Bold),
+            title,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             color = TextPrimary,
+            modifier = Modifier.padding(top = 10.dp),
         )
-        Text(hint, style = MaterialTheme.typography.bodySmall, color = TextMuted, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -239,7 +243,7 @@ private fun ActiveCard(
         Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 16.dp)) {
             // Arriba: de qué va y para cuándo (el «cuándo» es lo que hace que un plan pase de verdad).
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Overline(listOfNotNull(stringResource(plan.category.label), withText(plan)).joinToString("  ·  "), Modifier.weight(1f))
+                Overline(stringResource(plan.category.label), Modifier.weight(1f))
                 whenText(plan.whenKind, plan.whenEpochDay)?.let { whenLabel ->
                     Text(
                         whenLabel,
@@ -251,10 +255,7 @@ private fun ActiveCard(
             }
             Spacer(Modifier.height(6.dp))
             Text(plan.title, style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            // El porqué, para acordarse de para qué se hace.
-            if (plan.reason.isNotBlank()) {
-                Text(plan.reason.trim(), style = MaterialTheme.typography.bodyMedium, color = TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-            }
+            PeopleChips(plan.people, Modifier.padding(top = 10.dp))
             if (plan.reminder.isNotBlank()) {
                 Text(plan.reminder, style = MaterialTheme.typography.bodyMedium, color = TextMuted, modifier = Modifier.padding(top = 6.dp))
             }
@@ -262,17 +263,6 @@ private fun ActiveCard(
             Overline(stringResource(R.string.step_next_label), Modifier.padding(start = 4.dp, bottom = 6.dp))
             val step = plan.firstStep
             NextStep(step, started = item.progress.isNotEmpty(), onSetStep, onCompleteStep)
-            // Qué hacer si se tuerce (el «plan» de WOOP), si se apuntó.
-            if (plan.obstacle.isNotBlank()) {
-                Text(
-                    stringResource(R.string.obstacle_line, plan.obstacle.trim()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextMuted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp),
-                )
-            }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Cualquier plan puede ir guardando avances (fotos, notas): son el material del recuerdo.

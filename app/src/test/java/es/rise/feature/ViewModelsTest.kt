@@ -61,7 +61,7 @@ class ViewModelsTest {
     }
 
     @Test
-    fun startingWhenFullSaysSo() = runTest(main.dispatcher) {
+    fun startingWithManyInMarchaStillStarts() = runTest(main.dispatcher) {
         val full = List(3) { plan("p$it", PlanStatus.EN_MARCHA) }
         val idea = plan("idea", PlanStatus.ALGUN_DIA)
         val plans = FakePlansRepository(full + idea)
@@ -69,8 +69,9 @@ class ViewModelsTest {
         val received = mutableListOf<Int>()
         backgroundScope.launch { messages.messages.collect { received += it } }
         HomeViewModel(plans, messages).start(idea)
-        assertEquals(PlanStatus.ALGUN_DIA, plans.current.first { it.id == idea.id }.status)
-        assertEquals(listOf(R.string.message_full), received)
+        // Sin límite: cada uno sabe cuántos puede llevar a la vez.
+        assertEquals(PlanStatus.EN_MARCHA, plans.current.first { it.id == idea.id }.status)
+        assertTrue(R.string.message_full !in received)
     }
 
     @Test
@@ -97,15 +98,15 @@ class ViewModelsTest {
     }
 
     @Test
-    fun meApuntoWhenFullLeavesItForSomeday() = runTest(main.dispatcher) {
+    fun meApuntoWithManyInMarchaStartsIt() = runTest(main.dispatcher) {
         val plans = FakePlansRepository(List(3) { plan("p$it", PlanStatus.EN_MARCHA) })
         val userData = FakeUserDataRepository()
         val vm = WrapViewModel(FakeWrapRepository(content.copy(diapositivas = emptyList()), plans, userData), userData)
         // Sin diapositivas se va directo a las propuestas.
         assertTrue(vm.uiState.value is WrapUiState.Proposals)
         vm.decide(Decision.ME_APUNTO)
-        assertEquals(DecisionResult.LLENO, (vm.uiState.value as WrapUiState.Proposals).last)
-        assertEquals(PlanStatus.ALGUN_DIA, plans.current.first { it.sourceId == "a" }.status)
+        assertEquals(DecisionResult.EN_MARCHA, (vm.uiState.value as WrapUiState.Proposals).last)
+        assertEquals(PlanStatus.EN_MARCHA, plans.current.first { it.sourceId == "a" }.status)
     }
 
     @Test
@@ -116,7 +117,7 @@ class ViewModelsTest {
     }
 
     @Test
-    fun newPlanCanStartOnlyIfThereIsRoom() = runTest(main.dispatcher) {
+    fun newPlanCanAlwaysStart() = runTest(main.dispatcher) {
         val plans = FakePlansRepository(List(3) { plan("p$it", PlanStatus.EN_MARCHA) })
         val messages = UserMessages()
         val received = mutableListOf<Int>()
@@ -125,11 +126,11 @@ class ViewModelsTest {
         backgroundScope.launch { vm.uiState.collect {} }
         val ready = vm.uiState.value as PlanEditUiState.Ready
         assertTrue(ready.isNew)
-        assertFalse(ready.canStart)
+        assertTrue(ready.canStart)
 
         vm.saveAndStart(ready.plan.copy(title = "Nuevo"))
-        assertEquals(PlanStatus.ALGUN_DIA, plans.current.first { it.title == "Nuevo" }.status)
-        assertEquals(listOf(R.string.message_full_saved), received)
+        assertEquals(PlanStatus.EN_MARCHA, plans.current.first { it.title == "Nuevo" }.status)
+        assertTrue(R.string.message_full_saved !in received)
     }
 
     @Test

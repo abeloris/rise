@@ -1,5 +1,9 @@
 package es.rise.feature.home
 
+import es.rise.core.designsystem.theme.Surface2
+import es.rise.core.model.people
+import es.rise.core.ui.PeopleChips
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -113,6 +117,7 @@ internal fun IdeaRow(plan: Plan, index: Int, count: Int, onOpen: () -> Unit, onS
             if (meta.isNotEmpty()) {
                 Text(meta.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            PeopleChips(plan.people, Modifier.padding(top = 6.dp), container = Surface2)
         }
         Spacer(Modifier.size(8.dp))
         SmallTonalButton(stringResource(R.string.action_start), onStart)

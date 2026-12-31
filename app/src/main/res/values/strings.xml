@@ -8,18 +8,16 @@
     <string name="tab_corcho">Recuerdos</string>
     <string name="tab_planes">Planes</string>
     <string name="intro_1_title">De «algún día» a un recuerdo</string>
-    <string name="intro_1_text">Rise sirve para hacer de verdad eso que siempre dices que harás, y para guardarlo bonito cuando lo hagas. Nada más.</string>
-    <string name="intro_2_title">Apunta lo que quieres hacer</string>
-    <string name="intro_2_text">Un viaje, una ruta, aprender algo, un concierto. Pulsa + y escribe solo el nombre. Se queda en Planes, en «Algún día», hasta que toque.</string>
+    <string name="intro_1_text">No es una lista de tareas ni una galería. Es para las cosas especiales: las que de verdad quieres hacer y las que no quieres olvidar.</string>
+    <string name="intro_2_title">Apunta lo que te hace ilusión</string>
+    <string name="intro_2_text">Un viaje, una ruta, aprender algo, un concierto. No la compra ni los recados: lo que algún día te gustaría contar. Pulsa + y escribe el nombre.</string>
     <string name="intro_3_title">Empieza uno, paso a paso</string>
-    <string name="intro_3_text">Cuando te apetezca, pulsa Empezar y di cuándo y cuál es el primer paso. Como mucho tres a la vez, para que no se quede en nada.</string>
+    <string name="intro_3_text">Cuando te apetezca, pulsa Empezar y di cuándo y cuál es el primer paso.</string>
     <string name="intro_4_title">Y guárdalo como recuerdo</string>
-    <string name="intro_4_text">Cuando lo hayas hecho, pulsa Hecho, añade unas fotos y cómo fue. En Recuerdos tendrás solo lo importante, no todas tus fotos.</string>
+    <string name="intro_4_text">Cuando lo hayas hecho, pulsa Hecho, elige las fotos que mejor lo cuenten y escribe cómo fue. En Recuerdos quedan solo los momentos especiales, bien guardados.</string>
     <string name="intro_start">Empezar</string>
     <string name="settings_intro">Cómo va Rise</string>
-    <string name="section_now_hint">Lo que estás haciendo. Como mucho %1$d a la vez.</string>
     <string name="section_now_empty">Nada en marcha. Empieza una de abajo cuando quieras.</string>
-    <string name="section_later_hint">Ideas para cuando toque.</string>
     <string name="board_view">Ver como tablero</string>
     <string name="timeline_view">Ver por fechas</string>
 
@@ -37,27 +35,25 @@
     <string name="when_pick_day">Elegir día</string>
     <string name="today">Hoy</string>
     <string name="tomorrow">Mañana</string>
-    <string name="with_prefix">con</string>
-    <string name="with_someone">Con %1$s</string>
     <string name="filter_all">Todas</string>
 
     <!-- Campos -->
     <string name="field_when">Cuándo</string>
     <string name="field_with">Con quién</string>
-    <string name="field_reason">Por qué</string>
     <string name="field_next_step">Siguiente paso</string>
     <string name="field_first_step">Primer paso</string>
     <string name="field_steps">Pasos</string>
     <string name="field_reminder">Aviso corto</string>
-    <string name="field_obstacle">Qué te puede frenar</string>
     <string name="field_note">Nota</string>
-    <string name="hint_title">¿Qué te apetece hacer?</string>
-    <string name="hint_reason">¿Por qué te hace ilusión?</string>
-    <string name="hint_with">¿Con quién lo harías?</string>
+    <string name="hint_title">¿Qué te gustaría hacer?</string>
+    <string name="people_hint">Añadir a alguien</string>
+    <string name="people_hint_group">Añadir un grupo</string>
+    <string name="people_person">Una persona</string>
+    <string name="people_group">Un grupo</string>
+    <string name="people_icon_hint">Toca la personita para cambiar entre persona y grupo.</string>
     <string name="hint_next_step">Algo pequeñito para arrancar</string>
     <string name="hint_steps">Algo pequeñito para arrancar\nY luego…</string>
     <string name="hint_reminder">Algo que no quieras olvidar</string>
-    <string name="hint_obstacle">Y cómo lo esquivas</string>
     <string name="hint_note">¿Qué tal ha ido?</string>
 
     <!-- Acciones -->
@@ -70,7 +66,6 @@
     <string name="action_progress">Avance</string>
     <string name="action_add_progress">Añadir avance</string>
     <string name="step_next_label">Siguiente paso</string>
-    <string name="obstacle_line">Si se complica: %1$s</string>
     <string name="action_add_photo">Añadir foto</string>
     <string name="action_photo_or_video">Foto o vídeo</string>
     <string name="action_not_now">Ahora no</string>
@@ -98,11 +93,11 @@
     <!-- Vacíos -->
     <string name="empty_en_marcha_title">Ahora mismo, nada en marcha</string>
     <string name="empty_en_marcha_ideas">Elige una idea y lánzate.</string>
-    <string name="empty_en_marcha_new">Apunta eso que siempre dices que harás.</string>
+    <string name="empty_en_marcha_new">Apunta eso especial que siempre dices que harás.</string>
     <string name="empty_algun_dia_title">Aquí van tus ideas</string>
     <string name="empty_algun_dia_text">Sin fechas ni prisas.</string>
     <string name="empty_corcho_title">Aún no hay recuerdos</string>
-    <string name="empty_corcho_text">Aquí irán tus recuerdos: los planes que hagas y lo que ya viviste.</string>
+    <string name="empty_corcho_text">Aquí van los momentos especiales: los planes que cumplas y lo que ya viviste y no quieres olvidar.</string>
 
     <!-- Hojas -->
     <string name="start_full_text">Aparca uno y haz hueco.</string>
@@ -130,7 +125,7 @@
     <string name="import_title">¿Recuperar la copia?</string>
     <string name="import_text">Lo que tienes ahora en la app se cambia por lo de la copia.</string>
     <string name="backup_file_name">rise-%1$s.zip</string>
-    <string name="about_tagline">Para que «algún día» tenga fecha.</string>
+    <string name="about_tagline">Tus planes y recuerdos especiales, en un sitio.</string>
     <string name="about_version">Versión %1$s</string>
     <string name="about_font">Tipografía: Roboto Flex (SIL Open Font License 1.1).</string>
     <string name="no_calendar_app">No tienes ninguna app de calendario</string>
@@ -187,17 +182,18 @@
     <string name="widget_empty">Aquí saldrán tus recuerdos</string>
 
     <!-- Recuerdos -->
-    <string name="hint_title_done">¿Qué hicisteis?</string>
+    <string name="hint_title_done">¿Qué momento quieres guardar?</string>
     <string name="field_memory_note">Cómo fue</string>
-    <string name="hint_memory_note">Qué hicisteis, lo mejor, algo que no quieras olvidar</string>
+    <string name="hint_memory_note">Lo mejor, lo que no quieres olvidar, por qué fue especial</string>
     <string name="action_save_another">Guardar y añadir otro</string>
     <string name="message_saved_another">Guardado.</string>
     <string name="memories_title">Fotos del recuerdo</string>
-    <string name="memories_first_is_cover">La primera va en la polaroid</string>
+    <string name="memories_first_is_cover">La primera es la portada: toca la estrella de otra para cambiarla. Hasta %1$d, las que mejor lo cuenten.</string>
+    <string name="memories_full">Ya tiene %1$d fotos: quita alguna para poner otra</string>
     <string name="memories_empty">Todavía no hay fotos de ese día.</string>
-    <string name="memory_is_cover">En la polaroid</string>
+    <string name="memory_is_cover">Portada</string>
     <string name="memory_options">Esta foto</string>
-    <string name="memory_use_as_cover">Ponerla en la polaroid</string>
+    <string name="memory_use_as_cover">Ponerla de portada</string>
     <string name="memory_title">¿Te acuerdas?</string>
     <string name="action_add_photos">Añadir fotos</string>
     <string name="action_add_more_photos">Añadir más fotos</string>
@@ -299,7 +295,6 @@
     <string name="message_gallery_permission">Necesito permiso para guardar en la galería</string>
     <string name="calendar_with">Con: %1$s</string>
     <string name="calendar_next_step">Primer paso: %1$s</string>
-    <string name="calendar_reason">Por qué: %1$s</string>
     <string name="share_no_photos">No tiene fotos, así que se manda una tarjeta con el título.</string>
     <string name="share_add_date">Poner la fecha</string>
     <string name="share_as_polaroid">Como polaroid</string>
@@ -347,12 +342,13 @@
     <string name="mode_want">Un plan</string>
     <string name="mode_done">Un recuerdo</string>
     <string name="done_start_with_photo">Empieza por una foto</string>
-    <string name="done_start_with_photo_text">Si la foto dice cuándo se hizo, pongo ese día.</string>
+    <string name="done_start_with_photo_text">Elige las fotos que mejor lo cuenten. Si dicen cuándo se hicieron, pongo ese día.</string>
     <string name="done_date_reading">Mirando cuándo se hizo la foto…</string>
     <string name="done_date_camara">Sacado de la foto.</string>
     <string name="done_date_nombre">Sacado del nombre de la foto (%1$s). Échale un ojo por si acaso.</string>
     <string name="done_date_archivo">Sacado de la fecha del archivo: puede ser el día en que te la pasaron.</string>
     <string name="done_date_none">Las fotos no dicen cuándo se hicieron: elige tú el día.</string>
+    <string name="done_photo_days">Las fotos son de varios días. ¿Cuál es el del recuerdo?</string>
     <string name="done_date_use_photo">Usar el de la foto (%1$s)</string>
 
 
@@ -415,4 +411,18 @@
     <string name="gift_bad_link">Este enlace no es de un regalo de Rise.</string>
     <string name="gift_damaged">El regalo ha llegado mal. Vuelve a intentarlo.</string>
 
+    <!-- La página de un recuerdo -->
+    <string name="page_edit">Editar la página</string>
+    <string name="page_hint">Toca algo para elegirlo. Un dedo lo mueve; dos lo giran y cambian de tamaño.</string>
+    <string name="page_add_text">Texto</string>
+    <string name="page_add_sticker">Pegatina</string>
+    <string name="page_reset">Recolocar</string>
+    <string name="page_reset_title">¿La coloca Rise de nuevo?</string>
+    <string name="page_reset_text">Las fotos y «Cómo fue» vuelven a su sitio. Los textos que has añadido se quitan.</string>
+    <string name="page_empty">Esta página está vacía. Pon fotos, «Cómo fue» o lo que quieras.</string>
+    <string name="page_text_title">Un texto</string>
+    <string name="page_text_hint">Una frase, un sitio, una canción, lo que dijo alguien…</string>
+    <string name="look_nota">Nota</string>
+    <string name="look_rotulo">Rótulo</string>
+    <string name="look_etiqueta">Etiqueta</string>
 </resources>

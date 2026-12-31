@@ -15,6 +15,42 @@ class MediaFiles(private val context: Context) {
 
     fun file(name: String): File = File(dir, name)
 
+    /** Alto / ancho de una foto tal como se ve (girada según el EXIF); null si no se puede leer. */
+    suspend fun aspect(name: String): Float? = withContext(Dispatchers.IO) {
+        knownAspects()[name]?.let { return@withContext it }
+        readAspect(name)?.also { value ->
+            aspects?.put(name, value)
+            // Se apunta para la próxima vez (las fotos no cambian: el nombre es único).
+            synchronized(this@MediaFiles) { runCatching { File(context.filesDir, ASPECTS).appendText("$name\t$value\n") } }
+        }
+    }
+
+    // Lo ya medido, en memoria y en `files/aspects.txt` (una línea por foto: nombre, tabulador, proporción).
+    @Volatile private var aspects: java.util.concurrent.ConcurrentHashMap<String, Float>? = null
+
+    private fun knownAspects(): java.util.concurrent.ConcurrentHashMap<String, Float> = aspects ?: synchronized(this) {
+        aspects ?: java.util.concurrent.ConcurrentHashMap<String, Float>().also { map ->
+            runCatching {
+                File(context.filesDir, ASPECTS).takeIf { it.isFile }?.forEachLine { line ->
+                    val tab = line.indexOf('\t')
+                    if (tab > 0) line.substring(tab + 1).toFloatOrNull()?.let { map[line.substring(0, tab)] = it }
+                }
+            }
+            aspects = map
+        }
+    }
+
+    private fun readAspect(name: String): Float? {
+        val f = file(name)
+        if (!f.isFile) return null
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(f.path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val turned = runCatching { androidx.exifinterface.media.ExifInterface(f).rotationDegrees % 180 != 0 }.getOrDefault(false)
+        val (w, h) = if (turned) bounds.outHeight to bounds.outWidth else bounds.outWidth to bounds.outHeight
+        return h.toFloat() / w
+    }
+
     suspend fun copyIn(uri: Uri): Pair<String, MediaType>? = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val mime = resolver.getType(uri).orEmpty()
@@ -46,6 +82,7 @@ class MediaFiles(private val context: Context) {
 
     companion object {
         const val DIR = "media"
+        private const val ASPECTS = "aspects.txt"
 
         /** Un nombre de fichero sin rutas: lo único que se acepta al recuperar una copia. */
         fun isSafeName(name: String): Boolean =

@@ -65,9 +65,10 @@ class PinPieceTest {
     }
 
     @Test
-    fun noteSaysTheBestPartThenTheReasonThenTheTitle() {
+    fun noteSaysTheBestPartElseTheTitle() {
         assertEquals("Rise", PlanWithProgress(plan(Category.YO), emptyList()).noteText)
-        assertEquals("Por mí", PlanWithProgress(plan(Category.YO).copy(reason = "Por mí"), emptyList()).noteText)
+        // El porqué ya no sale (se quitó de la vista).
+        assertEquals("Rise", PlanWithProgress(plan(Category.YO).copy(reason = "Por mí"), emptyList()).noteText)
         assertEquals("Todo", PlanWithProgress(plan(Category.YO).copy(reason = "Por mí", memoryNote = "Todo"), emptyList()).noteText)
     }
 

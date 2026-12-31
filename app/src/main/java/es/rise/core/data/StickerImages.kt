@@ -76,6 +76,71 @@ class StickerImages(private val wrap: WrapRepository) : StickerSource {
             ?.also { bitmaps.put(key, it) }
     }
 
+    // Dónde está el dibujo dentro de su marco (los cuatro niveles comparten marco, con aire de sobra).
+    private val contents = HashMap<String, RectF?>()
+
+    /** Lo que ocupa el dibujo dentro del SVG, en fracciones (0…1); null si no se puede dibujar. */
+    private suspend fun contentLocked(file: String): RectF? {
+        if (file in contents) return contents[file]
+        val doc = docLocked(file)
+        val box = doc?.let {
+            withContext(Dispatchers.Default) {
+                runCatching {
+                    val probe = StickerRenderer.render(it, 320)
+                    opaqueBounds(probe)?.let { r -> RectF(r.left / probe.width.toFloat(), r.top / probe.height.toFloat(), r.right / probe.width.toFloat(), r.bottom / probe.height.toFloat()) }
+                        .also { probe.recycle() }
+                }.getOrNull()
+            }
+        }
+        contents[file] = box
+        return box
+    }
+
+    /** Alto / ancho de lo dibujado (sin el aire del marco). */
+    suspend fun contentAspect(file: String): Float? = lock.withLock {
+        val doc = docLocked(file) ?: return@withLock null
+        val box = contentLocked(file) ?: return@withLock doc.height / doc.width
+        (box.height() * doc.height) / (box.width() * doc.width)
+    }
+
+    /** El dibujo recortado a lo que ocupa, a unos [widthPx] de ancho. */
+    suspend fun trimmedBitmap(file: String, widthPx: Int): Bitmap? {
+        val box = lock.withLock { contentLocked(file) } ?: return bitmap(file, widthPx)
+        val full = bitmap(file, (widthPx / box.width().coerceAtLeast(0.05f)).roundToInt()) ?: return null
+        val key = "$file@trim@${full.width}"
+        lock.withLock { bitmaps.get(key) }?.let { return it }
+        val l = (box.left * full.width).toInt().coerceIn(0, full.width - 1)
+        val t = (box.top * full.height).toInt().coerceIn(0, full.height - 1)
+        val w = (box.width() * full.width).roundToInt().coerceIn(1, full.width - l)
+        val h = (box.height() * full.height).roundToInt().coerceIn(1, full.height - t)
+        return Bitmap.createBitmap(full, l, t, w, h).also { lock.withLock { bitmaps.put(key, it) } }
+    }
+
+    /** El rectángulo con algo dibujado (alfa > 8); null si está vacío. */
+    private fun opaqueBounds(bitmap: Bitmap): android.graphics.Rect? {
+        val w = bitmap.width
+        val h = bitmap.height
+        val row = IntArray(w)
+        var top = -1; var bottom = -1; var left = w; var right = -1
+        for (y in 0 until h) {
+            bitmap.getPixels(row, 0, w, 0, y, w, 1)
+            var any = false
+            for (x in 0 until w) {
+                if ((row[x] ushr 24) > 8) {
+                    any = true
+                    if (x < left) left = x
+                    if (x > right) right = x
+                }
+            }
+            if (any) {
+                if (top < 0) top = y
+                bottom = y
+            }
+        }
+        if (top < 0) return null
+        return android.graphics.Rect(left, top, right + 1, bottom + 1)
+    }
+
     companion object {
         const val PERSONAJES = "personajes.json"
         private const val STEP = 160

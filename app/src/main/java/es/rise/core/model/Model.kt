@@ -74,6 +74,8 @@ data class Plan(
     val boardX: Float? = null,
     val boardY: Float? = null,
     val boardZ: Long = 0,
+    /** La página del recuerdo (fotos y textos colocados a mano), en JSON ([MemoryPages]); null: la coloca Rise. */
+    val page: String? = null,
 )
 
 /** Este plan con lo del corcho de [draft] (lo demás, como está: puede haber cambiado mientras). */
@@ -238,14 +240,18 @@ data class PlanWithProgress(
         before to after
     }
 
-    /** Lo que dice la nota: «lo mejor fue…», el porqué o, si no hay nada, el título. */
-    val noteText: String = plan.memoryNote.trim().ifEmpty { plan.reason.trim() }.ifEmpty { plan.title }
+    /** Lo que dice la nota: «cómo fue» o, si no hay nada, el título. */
+    val noteText: String = plan.memoryNote.trim().ifEmpty { plan.title }
 
     /** Fotos y vídeos de los avances, del más nuevo al más antiguo. */
     val media: List<Progress> = progress.filter { it.media != null }.asReversed()
 }
 
-const val MAX_EN_MARCHA = 3
+/**
+ * Sin límite de planes en marcha (2026-12-31, el usuario: cada uno sabe cuántos puede llevar a la vez).
+ * Se queda la constante para no tocar la lógica de «si cabe».
+ */
+const val MAX_EN_MARCHA = Int.MAX_VALUE
 
 /** Enlaces escritos a mano: se aceptan sin "https://" y solo se abren los http(s). */
 object Links {

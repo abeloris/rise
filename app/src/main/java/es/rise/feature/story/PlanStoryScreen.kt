@@ -48,6 +48,20 @@ import es.rise.navigation.riseViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import es.rise.core.model.MemoryPage
+import es.rise.core.model.MemoryPages
+import es.rise.core.model.StickerLevels
+import es.rise.core.data.StickerSource
+import es.rise.BuildConfig
 import kotlinx.coroutines.flow.stateIn
 import java.io.File
 import java.time.LocalDate
@@ -57,13 +71,94 @@ sealed interface PlanStoryUiState {
 
     data object NotFound : PlanStoryUiState
 
-    data class Success(val item: PlanWithProgress) : PlanStoryUiState
+    data class Success(val item: PlanWithProgress, val page: MemoryPage, val stickers: List<StickerChoice> = emptyList()) : PlanStoryUiState
 }
 
-class PlanStoryViewModel(planId: String, plans: PlansRepository) : ViewModel() {
-    val uiState: StateFlow<PlanStoryUiState> = plans.plans
-        .map { all -> all.firstOrNull { it.plan.id == planId }?.let(PlanStoryUiState::Success) ?: PlanStoryUiState.NotFound }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanStoryUiState.Loading)
+/** Una pegatina que se puede poner: el dibujo del nivel al que se ha llegado. [aspect]: alto / ancho. */
+data class StickerChoice(val file: String, val name: String, val aspect: Float)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PlanStoryViewModel(
+    private val planId: String,
+    private val plans: PlansRepository,
+    private val media: MediaFiles? = null,
+    private val stickerSource: StickerSource? = null,
+) : ViewModel() {
+    // Lo que tarda (medir fotos nuevas, dibujar las pegatinas) va aparte: la página sale en seguida.
+    private val stickerChoices = MutableStateFlow<List<StickerChoice>>(emptyList())
+    private val stickerAspects = MutableStateFlow<Map<String, Float>>(emptyMap())
+
+    private val item = plans.plans.map { all -> all.firstOrNull { it.plan.id == planId } }
+
+    private val page = item.mapLatest { item -> item?.let { it to pageOf(it) } }
+
+    val uiState: StateFlow<PlanStoryUiState> = combine(page, stickerChoices, stickerAspects) { current, choices, sizes ->
+        val (item, page) = current ?: return@combine PlanStoryUiState.NotFound
+        // Las pegatinas ya puestas, con la proporción de su dibujo recortado (cuando se sabe).
+        val fixed = if (sizes.isEmpty()) page else page.copy(
+            items = page.items.map { it.sticker?.let { file -> sizes[file] }?.let { a -> it.copy(aspect = a) } ?: it },
+        )
+        PlanStoryUiState.Success(item, fixed, choices)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanStoryUiState.Loading)
+
+    init {
+        viewModelScope.launch {
+            val all = plans.plans.first()
+            val choices = stickersFor(all)
+            stickerChoices.value = choices
+            val images = stickerSource as? es.rise.core.data.StickerImages ?: return@launch
+            val placed = MemoryPages.parse(all.firstOrNull { it.plan.id == planId }?.plan?.page)?.items.orEmpty().mapNotNull { it.sticker }
+            stickerAspects.value = choices.associate { it.file to it.aspect } +
+                (placed.distinct() - choices.map { it.file }.toSet()).mapNotNull { f -> images.contentAspect(f)?.let { f to it } }
+        }
+    }
+
+    /** Solo se miden las fotos que no están ya colocadas (las colocadas guardan su proporción), a la vez. */
+    private suspend fun pageOf(item: PlanWithProgress): MemoryPage {
+        val saved = MemoryPages.parse(item.plan.page)
+        val placed = saved?.items.orEmpty().mapNotNull { it.photo }.toSet()
+        val names = memoryPhotos(item)
+        val measured = coroutineScope {
+            names.filter { it !in placed }.map { name -> async { name to (media?.aspect(name) ?: 1.25f) } }.awaitAll().toMap()
+        }
+        val photos = names.map { it to (measured[it] ?: 1.25f) }
+        return MemoryPages.resolve(saved, photos, item.plan.memoryNote)
+    }
+
+    /**
+     * Los personajes desbloqueados, cada uno en su nivel (los planes hechos de su categoría; los
+     * recuerdos regalados cuentan). En la de pruebas, todos, aunque no se hayan desbloqueado.
+     */
+    private suspend fun stickersFor(all: List<PlanWithProgress>): List<StickerChoice> {
+        val source = stickerSource ?: return emptyList()
+        val done = all.filter { it.plan.status == PlanStatus.CONSEGUIDO }.groupingBy { it.plan.category }.eachCount()
+        return source.characters().mapNotNull { c ->
+            val level = StickerLevels.level(done[c.category()] ?: 0).let { if (it == 0 && BuildConfig.PRUEBAS) 1 else it }
+            if (level == 0) return@mapNotNull null
+            val file = c.file(level) ?: return@mapNotNull null
+            val aspect = (source as? es.rise.core.data.StickerImages)?.contentAspect(file) ?: (1f / (source.aspect(file) ?: 0.8f))
+            StickerChoice(file, c.nombre, aspect)
+        }
+    }
+
+    private fun current(): Plan? = (uiState.value as? PlanStoryUiState.Success)?.item?.plan
+
+    fun savePage(page: MemoryPage) {
+        viewModelScope.launch { plans.setPage(planId, MemoryPages.write(page)) }
+    }
+
+    fun resetPage() {
+        viewModelScope.launch { plans.setPage(planId, null) }
+    }
+
+    fun addPhotos(uris: List<Uri>) {
+        viewModelScope.launch { plans.addMemories(planId, uris) }
+    }
+
+    fun saveNote(note: String) {
+        val plan = current() ?: return
+        viewModelScope.launch { plans.save(plan.copy(memoryNote = note)) }
+    }
 }
 
 @Composable
@@ -72,7 +167,7 @@ fun PlanStoryRoute(
     startAt: String?,
     onClose: () -> Unit,
     onOpenPlan: () -> Unit,
-    viewModel: PlanStoryViewModel = riseViewModel { PlanStoryViewModel(planId, it.plans) },
+    viewModel: PlanStoryViewModel = riseViewModel { PlanStoryViewModel(planId, it.plans, it.media, it.stickers) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     when (val current = state) {
@@ -82,7 +177,14 @@ fun PlanStoryRoute(
             Box(Modifier.fillMaxSize().background(Color.Black))
         }
         is PlanStoryUiState.Success -> {
-            MemoryWall(current.item, onClose = onClose, onMore = onOpenPlan)
+            MemoryWall(
+                current.item,
+                current.page,
+                current.stickers,
+                PageActions(viewModel::savePage, viewModel::resetPage, viewModel::addPhotos, viewModel::saveNote),
+                onClose = onClose,
+                onMore = onOpenPlan,
+            )
         }
     }
 }

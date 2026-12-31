@@ -87,6 +87,8 @@ fun StartSheet(
     enMarcha: List<Plan>,
     onPark: (Plan) -> Unit,
     onStart: (Plan) -> Unit,
+    /** Las etiquetas de con quién ya usadas, para ponerlas de un toque. */
+    known: List<es.rise.core.model.Person> = emptyList(),
     onDismiss: () -> Unit,
 ) {
     val view = LocalView.current
@@ -94,7 +96,6 @@ fun StartSheet(
     // Aquí solo se pregunta por el primero; los demás pasos (si hay) se quedan como estaban.
     var nextStep by rememberSaveable { mutableStateOf(plan.firstStep) }
     var withWhom by rememberSaveable { mutableStateOf(plan.withWhom) }
-    var obstacle by rememberSaveable { mutableStateOf(plan.obstacle) }
     var whenKind by rememberSaveable { mutableStateOf(plan.whenKind) }
     var whenDay by rememberSaveable { mutableStateOf(plan.whenEpochDay) }
 
@@ -139,21 +140,7 @@ fun StartSheet(
             plan = { plan.copy(nextStep = Steps.withFirst(plan.nextStep, nextStep), whenKind = whenKind, whenEpochDay = whenDay, withWhom = withWhom) },
         )
         Spacer(Modifier.height(20.dp))
-        Field(
-            stringResource(R.string.field_with),
-            withWhom,
-            { withWhom = it },
-            placeholder = stringResource(R.string.hint_with),
-            container = SheetFieldColor,
-        )
-        Spacer(Modifier.height(20.dp))
-        Field(
-            stringResource(R.string.field_obstacle),
-            obstacle,
-            { obstacle = it },
-            placeholder = stringResource(R.string.hint_obstacle),
-            container = SheetFieldColor,
-        )
+        es.rise.core.ui.PeopleField(withWhom, { withWhom = it }, known, container = SheetFieldColor)
         Spacer(Modifier.height(28.dp))
         AccentButton(
             stringResource(R.string.action_start),
@@ -162,7 +149,6 @@ fun StartSheet(
                     plan.copy(
                         nextStep = Steps.withFirst(plan.nextStep, nextStep),
                         withWhom = withWhom.trim(),
-                        obstacle = obstacle.trim(),
                         whenKind = whenKind,
                         whenEpochDay = whenDay,
                     ),
@@ -189,8 +175,9 @@ fun AchievedSheet(
     onDismiss: () -> Unit,
 ) {
     val plan = item.plan
-    val picker = rememberPhotoPicker(MAX_MEMORY_PICK) { uris ->
-        if (uris.isNotEmpty()) onPhotos(uris)
+    val room = MAX_MEMORY_PHOTOS - item.memories.size
+    val picker = rememberPhotoPicker(room.coerceAtLeast(1)) { uris ->
+        if (uris.isNotEmpty() && room > 0) onPhotos(uris.take(room))
     }
     val pick = picker.launch
     var note by rememberSaveable { mutableStateOf(plan.memoryNote) }
@@ -254,8 +241,10 @@ fun AchievedSheet(
             }
         } else {
             AccentButton(stringResource(R.string.action_done), close, Modifier.fillMaxWidth())
-            TextButton(onClick = pick, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Text(stringResource(R.string.action_add_more_photos), color = TextMuted)
+            if (room > 0) {
+                TextButton(onClick = pick, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text(stringResource(R.string.action_add_more_photos), color = TextMuted)
+                }
             }
         }
     }
@@ -263,6 +252,9 @@ fun AchievedSheet(
 
 /** Cuántas fotos se pueden elegir de una vez. */
 const val MAX_MEMORY_PICK = 20
+
+/** Un recuerdo guarda las fotos que mejor lo cuentan, no todas (para eso está la galería). */
+const val MAX_MEMORY_PHOTOS = 12
 
 /** Un avance: fecha, nota y una foto o un vídeo. */
 @Composable
