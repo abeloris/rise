@@ -112,7 +112,8 @@ internal fun IdeaRow(plan: Plan, index: Int, count: Int, onOpen: () -> Unit, onS
         ShapeBadge(plan.category.icon, size = 44.dp, shape = MaterialShapes.Cookie7Sided.toShape(), container = plan.category.surfaceTint())
         Spacer(Modifier.size(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(plan.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Letra normal: las ideas se leen como una lista, más ligera que lo que está en marcha.
+            Text(plan.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val meta = metaText(plan)
             if (meta.isNotEmpty()) {
                 Text(meta.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)

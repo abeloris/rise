@@ -176,7 +176,7 @@ fun AchievedSheet(
 ) {
     val plan = item.plan
     val room = MAX_MEMORY_PHOTOS - item.memories.size
-    val picker = rememberPhotoPicker(room.coerceAtLeast(1)) { uris ->
+    val picker = rememberPhotoPicker(room.coerceAtLeast(1), video = true) { uris ->
         if (uris.isNotEmpty() && room > 0) onPhotos(uris.take(room))
     }
     val pick = picker.launch

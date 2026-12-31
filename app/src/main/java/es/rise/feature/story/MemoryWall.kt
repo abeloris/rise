@@ -172,7 +172,7 @@ fun MemoryWall(
     var viewport by remember { mutableIntStateOf(0) }
     var boardWidth by remember { mutableIntStateOf(1) }
     val room = MAX_MEMORY_PHOTOS - item.memories.size
-    val picker = rememberPhotoPicker(room.coerceAtLeast(1)) { uris -> if (uris.isNotEmpty()) actions.addPhotos(uris.take(room)) }
+    val picker = rememberPhotoPicker(room.coerceAtLeast(1), video = true) { uris -> if (uris.isNotEmpty()) actions.addPhotos(uris.take(room)) }
     val fullText = stringResource(R.string.memories_full, MAX_MEMORY_PHOTOS)
     val styleBackground = LocalPolaroidStyle.current.background
 
@@ -503,12 +503,16 @@ private fun PageThing(item: PageItem, note: String, unit: Float, selected: Boole
         val style = LocalPolaroidStyle.current
         when (item.kind) {
             PageItemKind.FOTO -> PaperPiece(Modifier.fillMaxWidth(), tilt = 0f, pin = true) {
-                AsyncImage(
-                    model = item.photo?.let { rememberMediaFile(it) },
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1f / item.aspect.coerceIn(0.3f, 3f)).clip(innerShape()).background(Surface2),
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    AsyncImage(
+                        model = item.photo?.let { rememberMediaFile(it) },
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f / item.aspect.coerceIn(0.3f, 3f)).clip(innerShape()).background(Surface2),
+                    )
+                    // Un vídeo: su primer fotograma y el ▶ (tocarlo lo reproduce).
+                    if (es.rise.core.data.MediaFiles.isVideo(item.photo)) es.rise.core.ui.PlayBadge(size = with(density) { (item.w * 0.14f * unit).toDp() })
+                }
                 if (caption != null) {
                     Text(
                         caption,
@@ -618,15 +622,24 @@ private fun StickerDialog(stickers: List<StickerChoice>, onPick: (StickerChoice)
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.page_add_sticker)) },
         text = {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                stickers.forEach { s ->
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Surface2)
-                            .clickable { onPick(s) }.padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        StickerImage(s.file, Modifier.fillMaxWidth().aspectRatio(1f / s.aspect.coerceIn(0.3f, 3f)), trim = true)
-                        Text(s.name, style = MaterialTheme.typography.labelMedium, color = TextPrimary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+            // Una fila por personaje, con sus niveles conseguidos (hasta 4).
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                stickers.groupBy { it.name }.forEach { (name, levels) ->
+                    Text(name, style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        levels.sortedBy { it.level }.forEach { s ->
+                            Box(
+                                Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Surface2)
+                                    .clickable { onPick(s) }.padding(6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                StickerImage(s.file, Modifier.fillMaxWidth().aspectRatio(1f / s.aspect.coerceIn(0.3f, 3f)), trim = true)
+                            }
+                        }
+                        repeat(4 - levels.size.coerceAtMost(4)) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }

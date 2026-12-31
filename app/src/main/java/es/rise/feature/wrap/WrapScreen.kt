@@ -82,6 +82,7 @@ import es.rise.core.model.WrapParser
 import es.rise.core.model.WrapProposal
 import es.rise.core.ui.confirmHaptic
 import es.rise.core.ui.label
+import androidx.compose.ui.res.pluralStringResource
 import es.rise.core.ui.whenText
 import es.rise.feature.story.ColorSlide
 import es.rise.feature.story.Entrance
@@ -426,6 +427,25 @@ private fun Plaque(item: CharacterUi, level: Int) {
             color = TextMuted,
             textAlign = TextAlign.Center,
         )
+        // Por qué tiene este nivel y qué falta para el siguiente.
+        val done = pluralStringResource(
+            when (item.category) {
+                Category.AVENTURAS -> R.plurals.badge_done_aventuras
+                Category.YO -> R.plurals.badge_done_yo
+                Category.PROYECTOS -> R.plurals.badge_done_proyectos
+            },
+            item.done,
+            item.done,
+        )
+        val next = StickerLevels.THRESHOLDS.getOrNull(item.level)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringResource(R.string.badge_why, done, item.character.nombre, item.level) + " " +
+                (next?.let { stringResource(R.string.badge_next, it, item.level + 1) } ?: stringResource(R.string.badge_max)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextPrimary,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -475,7 +495,16 @@ private fun VerticalStory(slides: List<StorySlide>, hint: String, onFinish: () -
     val pager = androidx.compose.foundation.pager.rememberPagerState { slides.size }
     Box(Modifier.fillMaxSize().background(Black)) {
         androidx.compose.foundation.pager.VerticalPager(pager, Modifier.fillMaxSize()) { i ->
-            ColorSlide(slides[i], slides[i].background, 1f, hint = hint.takeIf { i == 0 && slides.size > 1 })
+            val video = slides[i].video
+            if (video != null) {
+                // Un vídeo a pantalla completa, con sonido: suena el de la diapositiva que se ve.
+                Box(Modifier.fillMaxSize()) {
+                    es.rise.core.ui.VideoPlayer(video, active = pager.settledPage == i, modifier = Modifier.fillMaxSize(), loop = true, controls = false)
+                    ColorSlide(slides[i], slides[i].background, 1f)
+                }
+            } else {
+                ColorSlide(slides[i], slides[i].background, 1f, hint = hint.takeIf { i == 0 && slides.size > 1 })
+            }
         }
         TextButton(
             onClick = onFinish,

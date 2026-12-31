@@ -75,7 +75,7 @@ sealed interface PlanStoryUiState {
 }
 
 /** Una pegatina que se puede poner: el dibujo del nivel al que se ha llegado. [aspect]: alto / ancho. */
-data class StickerChoice(val file: String, val name: String, val aspect: Float)
+data class StickerChoice(val file: String, val name: String, val aspect: Float, val level: Int = 1)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlanStoryViewModel(
@@ -132,12 +132,14 @@ class PlanStoryViewModel(
     private suspend fun stickersFor(all: List<PlanWithProgress>): List<StickerChoice> {
         val source = stickerSource ?: return emptyList()
         val done = all.filter { it.plan.status == PlanStatus.CONSEGUIDO }.groupingBy { it.plan.category }.eachCount()
-        return source.characters().mapNotNull { c ->
+        // Cada personaje en todos los niveles ya conseguidos (con todo, las 12).
+        return source.characters().flatMap { c ->
             val level = StickerLevels.level(done[c.category()] ?: 0).let { if (it == 0 && BuildConfig.PRUEBAS) 1 else it }
-            if (level == 0) return@mapNotNull null
-            val file = c.file(level) ?: return@mapNotNull null
-            val aspect = (source as? es.rise.core.data.StickerImages)?.contentAspect(file) ?: (1f / (source.aspect(file) ?: 0.8f))
-            StickerChoice(file, c.nombre, aspect)
+            (1..level).mapNotNull { l ->
+                val file = c.file(l) ?: return@mapNotNull null
+                val aspect = (source as? es.rise.core.data.StickerImages)?.contentAspect(file) ?: (1f / (source.aspect(file) ?: 0.8f))
+                StickerChoice(file, c.nombre, aspect, l)
+            }.distinctBy { it.file }
         }
     }
 

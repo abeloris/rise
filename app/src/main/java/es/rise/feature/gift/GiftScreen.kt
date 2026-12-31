@@ -69,6 +69,8 @@ class GiftViewModel(
                 downloader.install(url, bytes) { _state.value = GiftUiState.Downloading(it) }
                 // El Wrap se ve otra vez, ya con el regalo.
                 userData.resetWrapSeen()
+                // Y, al acabar el Wrap (y las insignias), la explicación de la app.
+                userData.updateSettings { it.copy(introSeen = false) }
                 onInstalled()
                 GiftUiState.Ready
             } catch (e: GiftDownloader.NoConnection) {

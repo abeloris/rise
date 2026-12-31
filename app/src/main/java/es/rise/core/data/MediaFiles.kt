@@ -43,6 +43,7 @@ class MediaFiles(private val context: Context) {
     private fun readAspect(name: String): Float? {
         val f = file(name)
         if (!f.isFile) return null
+        if (isVideo(name)) return videoAspect(f)
         val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
         android.graphics.BitmapFactory.decodeFile(f.path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -82,6 +83,25 @@ class MediaFiles(private val context: Context) {
 
     companion object {
         const val DIR = "media"
+
+        private val VIDEO_EXTENSIONS = setOf("mp4", "m4v", "mov", "webm", "3gp", "mkv")
+
+        /** Los vídeos se reconocen por la extensión (se guarda al copiarlos). */
+        fun isVideo(name: String?): Boolean = name != null && name.substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
+
+        /** Alto / ancho de un vídeo tal como se ve (con su giro). */
+        fun videoAspect(file: File): Float? = runCatching {
+            val r = android.media.MediaMetadataRetriever()
+            try {
+                r.setDataSource(file.path)
+                val w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toFloatOrNull() ?: return null
+                val h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toFloatOrNull() ?: return null
+                val turn = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+                if (w <= 0 || h <= 0) null else if (turn % 180 != 0) w / h else h / w
+            } finally {
+                r.release()
+            }
+        }.getOrNull()
         private const val ASPECTS = "aspects.txt"
 
         /** Un nombre de fichero sin rutas: lo único que se acepta al recuperar una copia. */

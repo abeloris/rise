@@ -2,6 +2,7 @@ package es.rise.feature.home
 
 import es.rise.core.model.people
 import es.rise.core.ui.PeopleChips
+import es.rise.core.model.overTime
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -215,58 +216,53 @@ private fun ActiveCard(
     modifier: Modifier = Modifier,
 ) {
     val plan = item.plan
-    val photos = item.media.mapNotNull { it.media }
     Column(
         modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
             .background(Surface1)
             .clickable(onClick = onOpen)
-            .padding(top = if (photos.isNotEmpty() || item.cover != null) 12.dp else 0.dp),
+            .padding(top = if (item.cover != null) 12.dp else 0.dp),
     ) {
-        when {
-            // Varios avances con foto: una tira como la de Momentum, de la más nueva a la más antigua.
-            photos.size >= 2 -> LazyRow(
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.height(200.dp),
-            ) {
-                items(photos.take(8)) { name ->
-                    MediaImage(name, Modifier.fillMaxHeight().aspectRatio(0.8f).clip(MaterialTheme.shapes.large))
-                }
-            }
-            item.cover != null -> MediaImage(
-                item.cover,
-                Modifier.padding(horizontal = 12.dp).fillMaxWidth().aspectRatio(16f / 10f).clip(MaterialTheme.shapes.large),
-            )
+        // Una foto como mucho (la del plan o la del último avance): lo demás está al abrirlo.
+        item.cover?.let {
+            MediaImage(it, Modifier.padding(horizontal = 12.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.large))
         }
-        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 16.dp)) {
-            // Arriba: de qué va y para cuándo (el «cuándo» es lo que hace que un plan pase de verdad).
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
+            // Su categoría en color y el título en letra normal: cada plan se distingue de un vistazo.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Overline(stringResource(plan.category.label), Modifier.weight(1f))
-                whenText(plan.whenKind, plan.whenEpochDay)?.let { whenLabel ->
+                ShapeBadge(plan.category.icon, size = 44.dp, container = plan.category.surfaceTint())
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
                     Text(
-                        whenLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Accent,
-                        modifier = Modifier.clip(CircleShape).background(Surface2).padding(horizontal = 10.dp, vertical = 4.dp),
+                        plan.title,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    // En una aventura el cuándo es lo que hace que pase; en Yo y Proyectos no se pide.
+                    if (!plan.category.overTime) whenText(plan.whenKind, plan.whenEpochDay)?.let { whenLabel ->
+                        Text(whenLabel, style = MaterialTheme.typography.bodyMedium, color = Accent, modifier = Modifier.padding(top = 2.dp))
+                    }
                 }
             }
-            Spacer(Modifier.height(6.dp))
-            Text(plan.title, style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            PeopleChips(plan.people, Modifier.padding(top = 10.dp))
+            PeopleChips(plan.people, Modifier.padding(top = 12.dp))
             if (plan.reminder.isNotBlank()) {
-                Text(plan.reminder, style = MaterialTheme.typography.bodyMedium, color = TextMuted, modifier = Modifier.padding(top = 6.dp))
+                Text(plan.reminder, style = MaterialTheme.typography.bodyMedium, color = TextMuted, modifier = Modifier.padding(top = 8.dp))
             }
-            Spacer(Modifier.height(16.dp))
-            Overline(stringResource(R.string.step_next_label), Modifier.padding(start = 4.dp, bottom = 6.dp))
+            // Los pasos: en Yo y Proyectos, el siguiente (o una línea suave para apuntarlo, sin obligar);
+            // en una aventura solo si se apuntaron.
             val step = plan.firstStep
-            NextStep(step, started = item.progress.isNotEmpty(), onSetStep, onCompleteStep)
+            if (step.isNotBlank() || plan.category.overTime) {
+                Spacer(Modifier.height(12.dp))
+                NextStep(step, started = item.progress.isNotEmpty(), onSetStep, onCompleteStep)
+            }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Cualquier plan puede ir guardando avances (fotos, notas): son el material del recuerdo.
-                TonalButton(stringResource(R.string.action_add_progress), onProgress, Modifier.weight(1f), container = Surface3)
+                // Los avances (fotos, notas) son de lo que va pasando con el tiempo; una aventura solo se hace.
+                if (plan.category.overTime || item.progress.isNotEmpty()) {
+                    TonalButton(stringResource(R.string.action_add_progress), onProgress, Modifier.weight(1f), container = Surface3)
+                }
                 if (step.isBlank()) {
                     AccentButton(stringResource(R.string.action_achieved), onAchieve, Modifier.weight(1f), icon = Icons.Rounded.Check)
                 } else {
@@ -285,16 +281,16 @@ private fun ActiveCard(
 @Composable
 private fun NextStep(step: String, started: Boolean, onSet: () -> Unit, onDone: () -> Unit) {
     if (step.isBlank()) {
+        // Sin pasos: una línea suave, sin caja, por si se quiere apuntar uno.
         Row(
-            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(Surface2).clickable(onClick = onSet)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onSet).padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Rounded.Add, contentDescription = null, tint = TextMuted, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(
                 stringResource(if (started) R.string.step_add_next else R.string.step_add),
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = TextMuted,
             )
         }

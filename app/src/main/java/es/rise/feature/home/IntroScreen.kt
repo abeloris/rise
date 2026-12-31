@@ -17,7 +17,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoAwesomeMosaic
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.WbSunny
@@ -50,9 +52,11 @@ private class IntroPage(val icon: ImageVector, val title: Int, val text: Int)
 
 private val pages = listOf(
     IntroPage(Icons.Rounded.WbSunny, R.string.intro_1_title, R.string.intro_1_text),
-    IntroPage(Icons.Rounded.Lightbulb, R.string.intro_2_title, R.string.intro_2_text),
-    IntroPage(Icons.Rounded.Bolt, R.string.intro_3_title, R.string.intro_3_text),
-    IntroPage(Icons.Rounded.PhotoLibrary, R.string.intro_4_title, R.string.intro_4_text),
+    IntroPage(Icons.Rounded.AutoAwesome, R.string.intro_2_title, R.string.intro_2_text),
+    IntroPage(Icons.Rounded.Lightbulb, R.string.intro_3_title, R.string.intro_3_text),
+    IntroPage(Icons.Rounded.PlayArrow, R.string.intro_4_title, R.string.intro_4_text),
+    IntroPage(Icons.Rounded.PhotoLibrary, R.string.intro_5_title, R.string.intro_5_text),
+    IntroPage(Icons.Rounded.AutoAwesomeMosaic, R.string.intro_6_title, R.string.intro_6_text),
 )
 
 /**

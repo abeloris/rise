@@ -226,7 +226,6 @@ private fun PlanDetail(item: PlanWithProgress, enMarcha: List<Plan>, actions: Pl
     val plan = item.plan
     val context = LocalContext.current
     val view = LocalView.current
-    var starting by rememberSaveable { mutableStateOf(false) }
     var achieved by rememberSaveable { mutableStateOf(false) }
     var addingProgress by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -235,7 +234,7 @@ private fun PlanDetail(item: PlanWithProgress, enMarcha: List<Plan>, actions: Pl
     var pinning by rememberSaveable { mutableStateOf(false) }
     var toGallery by rememberSaveable { mutableStateOf(false) }
     val room = MAX_MEMORY_PHOTOS - item.memories.size
-    val photoPicker = rememberPhotoPicker(room.coerceAtLeast(1)) { uris ->
+    val photoPicker = rememberPhotoPicker(room.coerceAtLeast(1), video = true) { uris ->
         if (uris.isNotEmpty() && room > 0) actions.addMemories(uris.take(room))
     }
     val fullText = stringResource(R.string.memories_full, MAX_MEMORY_PHOTOS)
@@ -303,7 +302,7 @@ private fun PlanDetail(item: PlanWithProgress, enMarcha: List<Plan>, actions: Pl
             Actions(
                 plan = plan,
                 canShare = plan.status == PlanStatus.CONSEGUIDO,
-                onStart = { starting = true },
+                onStart = { actions.start(plan) },
                 onAchieve = {
                     view.confirmHaptic()
                     actions.achieve(plan)
@@ -386,9 +385,6 @@ private fun PlanDetail(item: PlanWithProgress, enMarcha: List<Plan>, actions: Pl
         item(key = "bottom") { Spacer(Modifier.navigationBarsPadding()) }
     }
 
-    if (starting) {
-        StartSheet(plan, enMarcha, actions.park, actions.start) { starting = false }
-    }
     if (achieved) AchievedSheet(item, actions.addMemories, actions.saveNote, onUndo = { actions.unachieve(item.plan) }) { achieved = false }
     if (addingProgress) ProgressSheet(actions.addProgress) { addingProgress = false }
     if (pinning) PinSheet(item, actions.savePin, onAddPhotos = pickPhoto) { pinning = false }

@@ -55,6 +55,7 @@ class StickerImages(private val wrap: WrapRepository) : StickerSource {
     suspend fun forget() = lock.withLock {
         characters = null
         docs.clear()
+        contents.clear()
         bitmaps.evictAll()
     }
 

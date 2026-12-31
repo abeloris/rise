@@ -29,8 +29,8 @@ android {
         applicationId = "es.rise"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
 
         val contact = (project.findProperty("rise.contact") as String?).orEmpty().trim()
         buildConfigField("String", "CONTACT", "\"${contact.replace("\"", "")}\"")

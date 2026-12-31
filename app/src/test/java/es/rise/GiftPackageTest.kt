@@ -59,4 +59,17 @@ class GiftPackageTest {
         assertFalse(File(dir.parentFile, "fuera.jpg").exists())
         dir.deleteRecursively()
     }
+
+    /** Un regalo.bin "RISE2" hecho por el mismo código que regalo.html (en node; trozos de 64 bytes). */
+    @Test
+    fun decryptsTheChunkedGiftFromThePage() {
+        val sealed = File(javaClass.classLoader!!.getResource("regalo-rise2.bin")!!.toURI())
+        val out = Files.createTempFile("regalo", ".zip").toFile()
+        GiftPackage.decrypt(sealed, ByteArray(32) { 7 }, out)
+        assertArrayEquals(ByteArray(200) { it.toByte() }, out.readBytes())
+        // Con otra llave, no; cortado (sin el último trozo), tampoco.
+        assert(runCatching { GiftPackage.decrypt(sealed, ByteArray(32) { 8 }, out) }.exceptionOrNull() is GiftPackage.BadKey)
+        val cut = Files.createTempFile("cortado", ".bin").toFile().apply { writeBytes(sealed.readBytes().copyOf(9 + 2 * (12 + 64 + 16))) }
+        assert(runCatching { GiftPackage.decrypt(cut, ByteArray(32) { 7 }, out) }.exceptionOrNull() is GiftPackage.Damaged)
+    }
 }

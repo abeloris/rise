@@ -109,6 +109,19 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { MainViewModel((application as RiseApp).container.userData) } }
     }
 
+    // El enlace del regalo cuando Rise ya estaba abierta (p. ej. se tocó «Abrir» al instalarla).
+    private val arrivingGift = kotlinx.coroutines.flow.MutableStateFlow<GiftKey?>(null)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        giftOf(intent)?.let { arrivingGift.value = it }
+    }
+
+    private fun giftOf(intent: android.content.Intent?): GiftKey? =
+        intent?.data?.takeIf { it.scheme == "rise" && it.host == "regalo" }
+            ?.let { GiftKey(it.getQueryParameter("u").orEmpty(), it.getQueryParameter("k").orEmpty()) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -118,8 +131,7 @@ class MainActivity : ComponentActivity() {
         val openCorcho = savedInstanceState == null && intent?.getStringExtra(EXTRA_OPEN) == OPEN_CORCHO
         val openPlan = intent?.getStringExtra(EXTRA_PLAN).takeIf { savedInstanceState == null }
         val shared = if (savedInstanceState == null) sharedUris(intent) else emptyList()
-        val gift = intent?.data?.takeIf { savedInstanceState == null && it.scheme == "rise" && it.host == "regalo" }
-            ?.let { GiftKey(it.getQueryParameter("u").orEmpty(), it.getQueryParameter("k").orEmpty()) }
+        val gift = giftOf(intent).takeIf { savedInstanceState == null }
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val ready = state as? MainUiState.Ready ?: return@setContent
@@ -139,6 +151,7 @@ class MainActivity : ComponentActivity() {
                         gift = gift,
                         startTab = if (openCorcho) HomeTab.CORCHO else HomeTab.EN_MARCHA,
                         openPlan = openPlan,
+                        arrivingGift = arrivingGift,
                     )
                 }
             }
@@ -152,7 +165,14 @@ private val enterScreen = fadeIn(tween(120, easing = LinearOutSlowInEasing)) +
 private val exitScreen = fadeOut(tween(100)) + slideOutVertically(tween(130)) { it / 24 }
 
 @Composable
-private fun RiseNavHost(showWrap: Boolean, startTab: HomeTab, openPlan: String?, shared: List<String> = emptyList(), gift: GiftKey? = null) {
+private fun RiseNavHost(
+    showWrap: Boolean,
+    startTab: HomeTab,
+    openPlan: String?,
+    shared: List<String> = emptyList(),
+    gift: GiftKey? = null,
+    arrivingGift: kotlinx.coroutines.flow.MutableStateFlow<GiftKey?>? = null,
+) {
     // El Wrap va encima del inicio: al salir de él, se vuelve al inicio.
     val backStack = rememberNavBackStack(
         *when {
@@ -164,6 +184,15 @@ private fun RiseNavHost(showWrap: Boolean, startTab: HomeTab, openPlan: String?,
         },
     )
     val navigator = remember(backStack) { Navigator(backStack) }
+    // Un regalo que llega con Rise abierta: se quita lo de encima (p. ej. un Wrap vacío) y se baja.
+    LaunchedEffect(arrivingGift) {
+        arrivingGift?.collect { key ->
+            if (key == null) return@collect
+            while (backStack.size > 1) backStack.removeLastOrNull()
+            backStack.add(key)
+            arrivingGift.value = null
+        }
+    }
     // Barras del sistema: iconos claros sobre lo oscuro (tema oscuro, historias y Wrap) y oscuros en claro.
     val activity = LocalActivity.current as? ComponentActivity
     val darkBars = IsDarkTheme || backStack.lastOrNull() is StoryKey || backStack.lastOrNull() == WrapKey

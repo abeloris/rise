@@ -62,7 +62,14 @@ fun PhotoViewer(models: List<Any>, start: Int, onDismiss: () -> Unit) {
         val pager = rememberPagerState(initialPage = start.coerceIn(0, models.lastIndex)) { models.size }
         var zoomed by remember { mutableStateOf(false) }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
+            val context = androidx.compose.ui.platform.LocalContext.current
             HorizontalPager(pager, userScrollEnabled = !zoomed, beyondViewportPageCount = 1, modifier = Modifier.fillMaxSize()) { page ->
+                // Los vídeos, con sus controles; suena el de la página que se ve.
+                val video = remember(models[page]) { videoUriOf(context, models[page]) }
+                if (video != null) {
+                    VideoPlayer(video, active = pager.currentPage == page, modifier = Modifier.fillMaxSize())
+                    return@HorizontalPager
+                }
                 ZoomableImage(
                     models[page],
                     active = pager.currentPage == page,

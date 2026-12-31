@@ -97,6 +97,7 @@ import es.rise.core.designsystem.theme.OnAccent
 import es.rise.core.designsystem.theme.Accent
 import androidx.compose.foundation.shape.CircleShape
 import es.rise.core.ui.PeopleField
+import es.rise.core.model.overTime
 import es.rise.core.model.WhenKind
 import es.rise.core.ui.AddResourceButtons
 import es.rise.core.ui.DayPickerDialog
@@ -271,7 +272,7 @@ private fun PlanForm(
         if (!doneDayTouched) doneDay = photoDay ?: LocalDate.now().toEpochDay()
     }
     val memoryRoom = MAX_MEMORY_PHOTOS - state.memories.size
-    val memoryPicker = rememberPhotoPicker(memoryRoom.coerceAtLeast(1)) { uris ->
+    val memoryPicker = rememberPhotoPicker(memoryRoom.coerceAtLeast(1), video = true) { uris ->
         if (uris.isNotEmpty() && memoryRoom > 0) resourceActions.addMemories(uris.take(memoryRoom))
     }
     val pickMemories = memoryPicker.launch
@@ -414,7 +415,10 @@ private fun PlanForm(
                             }
                         }
                     }
-                    val missing = Detail.entries.filter { it.name !in shown && it.offered }
+                    // Lo que más pega primero: en una aventura, cuándo y con quién; en Yo y Proyectos, los
+                    // pasos (el cuándo queda al final: no hace falta ponerle fecha).
+                    val order = if (category.overTime) listOf(Detail.PASOS, Detail.FOTOS, Detail.CON_QUIEN, Detail.CUANDO) else Detail.entries
+                    val missing = order.filter { it.name !in shown && it.offered }
                     if (missing.isNotEmpty()) {
                         Column {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

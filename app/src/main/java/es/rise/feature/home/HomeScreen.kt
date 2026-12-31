@@ -68,7 +68,6 @@ import es.rise.core.model.PlanWithProgress
 import es.rise.core.ui.confirmHaptic
 import es.rise.feature.plan.AchievedSheet
 import es.rise.feature.plan.ProgressSheet
-import es.rise.feature.plan.StartSheet
 import es.rise.navigation.riseViewModel
 import java.time.LocalDate
 
@@ -168,7 +167,6 @@ fun HomeScreen(
     val view = LocalView.current
     var achievedId by rememberSaveable { mutableStateOf<String?>(null) }
     var progressId by rememberSaveable { mutableStateOf<String?>(null) }
-    var startId by rememberSaveable { mutableStateOf<String?>(null) }
     var stepId by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
@@ -232,7 +230,11 @@ fun HomeScreen(
                             view.confirmHaptic()
                             actions.completeStep(plan)
                         },
-                        onStart = { startId = it.id },
+                        // Empezar no pide nada: el plan sube a En marcha y ya. Lo demás, si se quiere, después.
+                        onStart = { plan ->
+                            view.confirmHaptic()
+                            actions.start(plan)
+                        },
                     )
                     HomeTab.CORCHO -> CorchoTab(
                         plans = state.corcho,
@@ -276,19 +278,6 @@ fun HomeScreen(
         }
         find(progressId)?.let { item ->
             ProgressSheet({ day, note, uri -> actions.addProgress(item.plan.id, day, note, uri) }, { progressId = null })
-        }
-        find(startId)?.let { item ->
-            StartSheet(
-                plan = item.plan,
-                enMarcha = state.enMarcha.map { it.plan },
-                onPark = actions.park,
-                onStart = {
-                    actions.start(it)
-                    tab = HomeTab.EN_MARCHA
-                },
-                onDismiss = { startId = null },
-                known = es.rise.core.model.People.known(all.map { it.plan }),
-            )
         }
     }
 }

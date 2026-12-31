@@ -3,6 +3,9 @@
 
     <!-- Para abrir la app de calendario con ACTION_INSERT en Android 11+. -->
     <queries>
+        <!-- Para ofrecer las pegatinas a WhatsApp solo si está. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <intent>
             <action android:name="android.intent.action.INSERT" />
             <data android:mimeType="vnd.android.cursor.dir/event" />
@@ -34,6 +37,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -59,6 +63,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Las pegatinas desbloqueadas, para WhatsApp (solo WhatsApp puede leerlas). -->
+        <provider
+            android:name=".core.data.WhatsAppStickerProvider"
+            android:authorities="${applicationId}.whatsapp"
+            android:enabled="true"
+            android:exported="true"
+            android:readPermission="com.whatsapp.sticker.READ" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

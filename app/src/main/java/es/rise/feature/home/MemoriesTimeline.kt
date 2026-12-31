@@ -169,6 +169,7 @@ private fun MemoryCover(item: PlanWithProgress, locale: Locale, wide: Boolean, o
         if (cover != null) {
             MediaImage(cover, Modifier.fillMaxSize(), hidden = plan.blurPhotos)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient((if (wide) 0.35f else 0.45f) to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
+            if (es.rise.core.data.MediaFiles.isVideo(cover)) es.rise.core.ui.PlayBadge(Modifier.align(Alignment.TopEnd).padding(10.dp), size = 30.dp)
         } else {
             val note = plan.memoryNote.trim()
             Column(Modifier.fillMaxSize().padding(14.dp)) {

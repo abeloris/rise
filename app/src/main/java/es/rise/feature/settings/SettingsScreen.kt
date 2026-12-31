@@ -98,6 +98,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Redeem
+import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
@@ -124,7 +125,26 @@ class SettingsViewModel(
     private val backup: BackupRepository,
     private val messages: UserMessages,
     private val gift: GiftExporter? = null,
+    private val whatsapp: es.rise.core.data.WhatsAppStickers? = null,
 ) : ViewModel() {
+    /** Solo con WhatsApp en el móvil y al menos 3 pegatinas desbloqueadas (lo que pide WhatsApp). */
+    private val whatsAppReady = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val canWhatsApp: StateFlow<Boolean> get() = whatsAppReady
+
+    init {
+        viewModelScope.launch { whatsAppReady.value = checkWhatsApp() }
+    }
+
+    private suspend fun checkWhatsApp(): Boolean {
+        val stickers = whatsapp ?: return false
+        return stickers.installed() && stickers.unlocked().size >= es.rise.core.data.WhatsAppStickers.MIN
+    }
+
+    fun whatsAppIntent(onReady: (android.content.Intent) -> Unit) = viewModelScope.launch {
+        val intent = runCatching { whatsapp?.prepare() }.getOrNull()
+        if (intent != null) onReady(intent) else messages.show(R.string.message_file_failed)
+    }
+
     val settings: StateFlow<Settings?> = userData.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -168,10 +188,13 @@ fun SettingsRoute(
     onBack: () -> Unit,
     onReplayWrap: () -> Unit,
     viewModel: SettingsViewModel = riseViewModel {
-        SettingsViewModel(it.userData, it.backup, it.messages, it.gift.takeIf { BuildConfig.PRUEBAS })
+        SettingsViewModel(it.userData, it.backup, it.messages, it.gift.takeIf { BuildConfig.PRUEBAS }, it.whatsapp)
     },
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val canWhatsApp by viewModel.canWhatsApp.collectAsStateWithLifecycle()
+    // WhatsApp pide que se abra «para resultado» (mira quién se lo pide).
+    val toWhatsApp = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     var importUri by remember { mutableStateOf<Uri?>(null) }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         uri?.let { viewModel.export(it) }
@@ -192,6 +215,7 @@ fun SettingsRoute(
             import = { importer.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
             replayWrap = onReplayWrap,
             gift = if (BuildConfig.PRUEBAS) ({ giftExporter.launch("regalo-rise.zip") }) else null,
+            whatsapp = if (canWhatsApp) ({ viewModel.whatsAppIntent { runCatching { toWhatsApp.launch(it) } } }) else null,
         ),
     )
     importUri?.let { uri ->
@@ -329,6 +353,7 @@ fun SettingsScreen(
                 Triple(stringResource(R.string.menu_export), Icons.Rounded.Save, data.export),
                 Triple(stringResource(R.string.menu_import), Icons.Rounded.SettingsBackupRestore, data.import),
                 Triple(stringResource(R.string.menu_replay_wrap), Icons.Rounded.Replay, data.replayWrap),
+                data.whatsapp?.let { Triple(stringResource(R.string.menu_whatsapp), Icons.Rounded.EmojiEmotions, it) },
                 data.gift?.let { Triple(stringResource(R.string.menu_gift), Icons.Rounded.Redeem, it) },
             )
             rows.forEachIndexed { index, (title, icon, action) -> ActionRow(title, index, rows.size, icon, onClick = action) }
@@ -413,6 +438,8 @@ class SettingsData(
     val replayWrap: () -> Unit,
     /** null: no se ofrece (solo en la app de pruebas). */
     val gift: (() -> Unit)?,
+    /** null: sin WhatsApp o con menos de 3 pegatinas desbloqueadas. */
+    val whatsapp: (() -> Unit)? = null,
 )
 
 /** Un trozo de corcho con dos polaroids de muestra: se ve al momento lo que se cambia abajo. */

@@ -3,7 +3,6 @@ package es.rise.core.data
 import es.rise.core.model.WrapParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -21,24 +20,31 @@ class GiftDownloader(private val filesDir: File) {
     /** [onProgress]: de 0 a 1 (o -1 si no se sabe cuánto ocupa). */
     suspend fun install(url: String, key: ByteArray, onProgress: (Float) -> Unit) = withContext(Dispatchers.IO) {
         require(url.startsWith("https://"))
-        val data = try {
-            download(url, onProgress)
-        } catch (e: IOException) {
-            throw NoConnection()
-        }
-        val zip = GiftPackage.decrypt(data, key)
+        // Todo pasa por archivos: un regalo con vídeos no cabe en memoria de una vez.
+        val sealed = File(filesDir, "$DIR.bin")
+        val zip = File(filesDir, "$DIR.zip")
         val temp = File(filesDir, "$DIR.nuevo").apply { deleteRecursively() }
         try {
+            try {
+                download(url, onProgress, sealed)
+            } catch (e: IOException) {
+                throw NoConnection()
+            }
+            GiftPackage.decrypt(sealed, key, zip)
+            sealed.delete()
             GiftPackage.unpack(zip, temp)
+            zip.delete()
             WrapParser.parse(File(temp, "historia.json").readText()) ?: throw GiftPackage.Damaged()
             giftDir.deleteRecursively()
             if (!temp.renameTo(giftDir)) throw GiftPackage.Damaged()
         } finally {
             temp.deleteRecursively()
+            sealed.delete()
+            zip.delete()
         }
     }
 
-    private fun download(url: String, onProgress: (Float) -> Unit): ByteArray {
+    private fun download(url: String, onProgress: (Float) -> Unit, target: File) {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 15_000
@@ -47,8 +53,7 @@ class GiftDownloader(private val filesDir: File) {
             if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
             val total = connection.contentLengthLong
             if (total > GiftPackage.MAX_BYTES) throw GiftPackage.Damaged()
-            val out = ByteArrayOutputStream(if (total in 1..Int.MAX_VALUE.toLong()) total.toInt() else 1 shl 20)
-            connection.inputStream.use { input ->
+            target.outputStream().buffered(1 shl 16).use { out -> connection.inputStream.use { input ->
                 val buffer = ByteArray(64 * 1024)
                 var read = 0L
                 while (true) {
@@ -59,8 +64,7 @@ class GiftDownloader(private val filesDir: File) {
                     if (read > GiftPackage.MAX_BYTES) throw GiftPackage.Damaged()
                     onProgress(if (total > 0) read / total.toFloat() else -1f)
                 }
-            }
-            return out.toByteArray()
+            } }
         } finally {
             connection.disconnect()
         }

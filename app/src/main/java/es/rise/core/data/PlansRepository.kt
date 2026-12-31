@@ -131,7 +131,8 @@ class OfflinePlansRepository(
 
     override suspend fun addPhotoResource(planId: String, uri: Uri, kind: ResourceKind): Boolean {
         val (name, type) = media.copyIn(uri) ?: return false
-        if (type != MediaType.FOTO || dao.plan(planId) == null) {
+        // Los recuerdos también guardan vídeos; las fotos para prepararlo, solo fotos.
+        if ((type != MediaType.FOTO && kind != ResourceKind.RECUERDO) || dao.plan(planId) == null) {
             media.delete(name)
             return false
         }

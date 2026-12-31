@@ -5,6 +5,12 @@ import java.util.UUID
 
 enum class Category { AVENTURAS, YO, PROYECTOS }
 
+/**
+ * Yo y Proyectos van pasando con el tiempo (pasos, avances, sin fecha que lo pida); una aventura se
+ * planea y se hace del tirón: lo que importa es el cuándo.
+ */
+val Category.overTime: Boolean get() = this != Category.AVENTURAS
+
 enum class PlanKind { PUNTUAL, PROGRESO }
 
 enum class PlanStatus { ALGUN_DIA, EN_MARCHA, CONSEGUIDO }

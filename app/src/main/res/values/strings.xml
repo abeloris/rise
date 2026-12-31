@@ -8,13 +8,17 @@
     <string name="tab_corcho">Recuerdos</string>
     <string name="tab_planes">Planes</string>
     <string name="intro_1_title">De «algún día» a un recuerdo</string>
-    <string name="intro_1_text">No es una lista de tareas ni una galería. Es para las cosas especiales: las que de verdad quieres hacer y las que no quieres olvidar.</string>
-    <string name="intro_2_title">Apunta lo que te hace ilusión</string>
-    <string name="intro_2_text">Un viaje, una ruta, aprender algo, un concierto. No la compra ni los recados: lo que algún día te gustaría contar. Pulsa + y escribe el nombre.</string>
-    <string name="intro_3_title">Empieza uno, paso a paso</string>
-    <string name="intro_3_text">Cuando te apetezca, pulsa Empezar y di cuándo y cuál es el primer paso.</string>
-    <string name="intro_4_title">Y guárdalo como recuerdo</string>
-    <string name="intro_4_text">Cuando lo hayas hecho, pulsa Hecho, elige las fotos que mejor lo cuenten y escribe cómo fue. En Recuerdos quedan solo los momentos especiales, bien guardados.</string>
+    <string name="intro_1_text">Rise convierte esos planes que se quedan en «algún día» en recuerdos especiales. No es una lista de tareas ni una galería: es solo para lo que importa.</string>
+    <string name="intro_2_title">Para los momentos de «qué guay esto»</string>
+    <string name="intro_2_text">Ese plan que te hace ilusión. Ese día en el que piensas «esto lo voy a contar». Esos momentos van haciendo la historia de tu vida, y Rise está para enmarcarlos.</string>
+    <string name="intro_3_title">Algún día: tus ideas</string>
+    <string name="intro_3_text">Lo que te gustaría hacer, sin fecha ni prisa. Pulsa + y escribe el nombre; con eso basta.</string>
+    <string name="intro_4_title">En marcha: lo que estás haciendo</string>
+    <string name="intro_4_text">Pulsa Empezar en una idea. Las aventuras se hacen del tirón; lo tuyo y tus proyectos van poco a poco, con pasos y avances.</string>
+    <string name="intro_5_title">Recuerdos: cada uno, su corcho</string>
+    <string name="intro_5_text">Al acabar, pulsa Hecho, elige las fotos y vídeos que mejor lo cuenten y escribe cómo fue. En su corcho mueves las fotos y añades textos y pegatinas.</string>
+    <string name="intro_6_title">Dumps y personajes</string>
+    <string name="intro_6_text">Un dump junta las mejores fotos de un mes o un año, listas para compartir. Y con cada plan hecho, Turroné, el Picozapato y el Patán suben de nivel.</string>
     <string name="intro_start">Empezar</string>
     <string name="settings_intro">Cómo va Rise</string>
     <string name="section_now_empty">Nada en marcha. Empieza una de abajo cuando quieras.</string>
@@ -152,6 +156,21 @@
     <string name="wrap_done_text">Lo que has elegido te espera dentro. Sin prisa.</string>
     <string name="action_next">Siguiente</string>
     <string name="badge_new">Insignia nueva</string>
+    <plurals name="badge_done_aventuras">
+        <item quantity="one">Has hecho %d aventura</item>
+        <item quantity="other">Has hecho %d aventuras</item>
+    </plurals>
+    <plurals name="badge_done_yo">
+        <item quantity="one">Has hecho %d plan para ti</item>
+        <item quantity="other">Has hecho %d planes para ti</item>
+    </plurals>
+    <plurals name="badge_done_proyectos">
+        <item quantity="one">Has hecho %d proyecto</item>
+        <item quantity="other">Has hecho %d proyectos</item>
+    </plurals>
+    <string name="badge_why">%1$s, así que %2$s está en el nivel %3$d.</string>
+    <string name="badge_next">Con %1$d, sube al nivel %2$d.</string>
+    <string name="badge_max">Ya está en lo más alto.</string>
     <string name="badge_level_up">Ha subido de nivel</string>
     <string name="sticker_to_board">Al corcho</string>
     <string name="sticker_off_board">Quitar del corcho</string>
@@ -304,8 +323,9 @@
     <string name="font_roboto_flex">Roboto Flex</string>
     <string name="font_sistema">La del móvil</string>
     <string name="paper_tema">Del tema</string>
-    <string name="step_add">¿Cuál es el primer paso?</string>
-    <string name="step_add_next">¿Cuál es el siguiente paso?</string>
+    <string name="menu_whatsapp">Pegatinas para WhatsApp</string>
+    <string name="step_add">Apuntar un paso</string>
+    <string name="step_add_next">Apuntar el siguiente paso</string>
     <string name="step_subtitle">Uno por línea. El de arriba es el siguiente.</string>
     <string name="message_step_done">Paso hecho</string>
     <string name="settings_data">Tus datos</string>
