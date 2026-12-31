@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import es.rise.core.ui.giftString
 import androidx.compose.ui.unit.dp
 import android.net.Uri
 import androidx.core.net.toUri
@@ -168,9 +169,9 @@ fun WrapScreen(
             Box(Modifier.fillMaxSize().background(Black))
         }
         is WrapUiState.Story -> {
-            val closing = stringResource(R.string.wrap_collection_title) to stringResource(R.string.wrap_collection_text)
+            val closing = giftString(R.string.wrap_collection_title) to giftString(R.string.wrap_collection_text)
             val slides = remember(state.content, state.mediaBase) { state.content.toSlides(state.mediaBase, closing) }
-            val hint = stringResource(R.string.wrap_tap_hint)
+            val hint = giftString(R.string.wrap_tap_hint)
             VerticalStory(slides, hint, onStoryFinished)
         }
         is WrapUiState.Proposals -> Proposals(state, onDecide, onProposalsDone)
@@ -185,7 +186,7 @@ private fun Proposals(state: WrapUiState.Proposals, onDecide: (Decision) -> Unit
 
     Column(Modifier.fillMaxSize().background(Black).systemBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.wrap_proposals_title), style = MaterialTheme.typography.titleSmall, color = TextPrimary, modifier = Modifier.weight(1f))
+            Text(giftString(R.string.wrap_proposals_title), style = MaterialTheme.typography.titleSmall, color = TextPrimary, modifier = Modifier.weight(1f))
             if (state.current != null) TextButton(onClick = onDone) { Text(stringResource(R.string.action_skip), color = TextMuted) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
@@ -210,16 +211,16 @@ private fun Proposals(state: WrapUiState.Proposals, onDecide: (Decision) -> Unit
         }
 
         Text(
-            state.last?.let { stringResource(it.message) }.orEmpty(),
+            state.last?.let { giftString(it.message) }.orEmpty(),
             style = MaterialTheme.typography.titleSmall,
             color = TextMuted,
             modifier = Modifier.padding(bottom = 12.dp).heightIn(min = 22.dp),
         )
         if (state.current != null) {
             // A Algún día y ya: la fecha y el empezar, luego, cuando tenga sentido.
-            AccentButton(stringResource(R.string.wrap_to_someday), { onDecide(Decision.ALGUN_DIA) }, Modifier.fillMaxWidth(), enabled = !state.busy)
+            AccentButton(giftString(R.string.wrap_to_someday), { onDecide(Decision.ALGUN_DIA) }, Modifier.fillMaxWidth(), enabled = !state.busy)
             TextButton(onClick = { onDecide(Decision.QUITAR) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Text(stringResource(R.string.wrap_reject), color = TextMuted)
+                Text(giftString(R.string.wrap_reject), color = TextMuted)
             }
         } else {
             AccentButton(stringResource(R.string.action_continue), onDone, Modifier.fillMaxWidth())
@@ -266,9 +267,9 @@ private fun AllSet() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Pop { Box(Modifier.size(96.dp).background(Accent, CircleShape)) }
         Spacer(Modifier.height(28.dp))
-        Entrance(1) { Text(stringResource(R.string.wrap_done_title), style = MaterialTheme.typography.headlineLarge, color = TextPrimary) }
+        Entrance(1) { Text(giftString(R.string.wrap_done_title), style = MaterialTheme.typography.headlineLarge, color = TextPrimary) }
         Spacer(Modifier.height(10.dp))
-        Entrance(2) { Text(stringResource(R.string.wrap_done_text), style = MaterialTheme.typography.bodyLarge, color = TextMuted) }
+        Entrance(2) { Text(giftString(R.string.wrap_done_text), style = MaterialTheme.typography.bodyLarge, color = TextMuted) }
     }
 }
 
@@ -316,7 +317,7 @@ private fun Characters(
         val item = state.current
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             TonalButton(
-                stringResource(if (item.onBoard) R.string.sticker_off_board else R.string.sticker_to_board),
+                if (item.onBoard) stringResource(R.string.sticker_off_board) else giftString(R.string.sticker_to_board),
                 { onToggleBoard(item.category) },
                 Modifier.weight(1f),
             )
@@ -381,7 +382,7 @@ private fun BadgePage(item: CharacterUi, onTryLevel: ((Category) -> Unit)?) {
     val badgeWidth = remember { es.rise.core.data.badgeRenderWidth() }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.padding(top = 20.dp).heightIn(min = 28.dp), contentAlignment = Alignment.Center) {
-            if (heading != null) Entrance(0) { Text(stringResource(heading), style = MaterialTheme.typography.titleMedium, color = TextMuted) }
+            if (heading != null) Entrance(0) { Text(giftString(heading), style = MaterialTheme.typography.titleMedium, color = TextMuted) }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val haloSize = minOf(maxWidth, maxHeight) * 0.86f
@@ -468,20 +469,19 @@ private fun Plaque(item: CharacterUi, level: Int, ready: Boolean) {
             textAlign = TextAlign.Center,
         )
         // Por qué tiene este nivel y qué falta para el siguiente.
-        val done = pluralStringResource(
+        val done = es.rise.core.ui.giftPlural(
             when (item.category) {
                 Category.AVENTURAS -> R.plurals.badge_done_aventuras
                 Category.YO -> R.plurals.badge_done_yo
                 Category.PROYECTOS -> R.plurals.badge_done_proyectos
             },
             item.done,
-            item.done,
         )
         val next = StickerLevels.THRESHOLDS.getOrNull(item.level)
         Spacer(Modifier.height(12.dp))
         Text(
-            stringResource(R.string.badge_why, done, item.character.nombre, item.level) + " " +
-                (next?.let { stringResource(R.string.badge_next, it, item.level + 1) } ?: stringResource(R.string.badge_max)),
+            giftString(R.string.badge_why, done, item.character.nombre, item.level) + " " +
+                (next?.let { giftString(R.string.badge_next, it, item.level + 1) } ?: giftString(R.string.badge_max)),
             style = MaterialTheme.typography.bodyMedium,
             color = TextPrimary,
             textAlign = TextAlign.Center,

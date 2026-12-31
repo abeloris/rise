@@ -430,6 +430,8 @@
     <string name="settings_photo_source">Elegir fotos con</string>
     <string name="photo_source_system">Android</string>
     <string name="photo_source_other">Otra app</string>
+    <string name="photo_take">Hacer una foto</string>
+    <string name="photo_choose">Elegir de tus fotos</string>
 
     <!-- Fotos compartidas desde otra app -->
     <string name="share_in_title">Guardar en Rise</string>

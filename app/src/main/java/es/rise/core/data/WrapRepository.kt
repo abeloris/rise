@@ -36,7 +36,12 @@ interface WrapRepository {
      * (`files/regalo/`) o, si no hay, `assets/wrap` (solo en la de pruebas).
      */
     fun mediaBase(): String = "file:///android_asset/wrap/"
+
+    /** Los `textos` del regalo, al día cada vez que se lee [content]. */
+    val texts: kotlinx.coroutines.flow.StateFlow<Map<String, String>> get() = NO_TEXTS
 }
+
+private val NO_TEXTS = kotlinx.coroutines.flow.MutableStateFlow(emptyMap<String, String>())
 
 /** Los recuerdos ya metidos se apuntan con este prefijo junto a las propuestas contestadas. */
 internal const val MEMORY_PREFIX = "recuerdo:"
@@ -60,8 +65,12 @@ class AssetsWrapRepository(
         return android.net.Uri.fromFile(dir).toString().trimEnd('/') + "/"
     }
 
+    private val _texts = kotlinx.coroutines.flow.MutableStateFlow(emptyMap<String, String>())
+    override val texts: kotlinx.coroutines.flow.StateFlow<Map<String, String>> = _texts
+
     override suspend fun content(): WrapContent? = withContext(Dispatchers.IO) {
         runCatching { open("historia.json")?.bufferedReader()?.use { WrapParser.parse(it.readText()) } }.getOrNull()
+            .also { _texts.value = it?.textos.orEmpty() }
     }
 
     override suspend fun pendingProposals(content: WrapContent): List<WrapProposal> {

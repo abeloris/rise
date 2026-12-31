@@ -98,6 +98,7 @@ private fun ZoomableImage(model: Any, active: Boolean, onZoomed: (Boolean) -> Un
     var offset by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     val scope = rememberCoroutineScope()
+    var sharp by remember { mutableStateOf(false) }
     // Al pasar a otra, la que se deja vuelve a su tamaño.
     LaunchedEffect(active) {
         if (!active) {
@@ -162,16 +163,30 @@ private fun ZoomableImage(model: Any, active: Boolean, onZoomed: (Boolean) -> Un
                 )
             },
     ) {
-        AsyncImage(
-            model = model,
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                translationX = offset.x
-                translationY = offset.y
-            },
-        )
+        val layer = Modifier.fillMaxSize().graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            translationX = offset.x
+            translationY = offset.y
+        }
+        AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Fit, modifier = layer)
+        // La de arriba va al tamaño de la pantalla: al acercarla se estiraría. Acercada, se carga
+        // entera (Coil la limita a 4096 px) encima de la otra, que queda mientras llega.
+        if (active && scale > 1.2f) sharp = true
+        if (!active) sharp = false
+        if (sharp) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val full = remember(model) {
+                coil3.request.ImageRequest.Builder(context).data(model).size(coil3.size.Size.ORIGINAL)
+                    .precision(coil3.size.Precision.EXACT).build()
+            }
+            AsyncImage(
+                model = full,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+                modifier = layer,
+            )
+        }
     }
 }

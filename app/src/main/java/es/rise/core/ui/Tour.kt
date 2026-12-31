@@ -220,9 +220,9 @@ private fun Bubble(step: TourStep, index: Int, count: Int, onNext: () -> Unit, o
         Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Surface1)
             .padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 14.dp),
     ) {
-        Text(stringResource(step.title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = TextPrimary)
+        Text(giftString(step.title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = TextPrimary)
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(step.text), style = MaterialTheme.typography.bodyLarge, color = TextMuted)
+        Text(giftString(step.text), style = MaterialTheme.typography.bodyLarge, color = TextMuted)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (count > 1) {
@@ -236,7 +236,7 @@ private fun Bubble(step: TourStep, index: Int, count: Int, onNext: () -> Unit, o
             if (count > 1 && index < count - 1) {
                 TextButton(onClick = onSkip) { Text(stringResource(R.string.action_skip), color = TextMuted) }
             }
-            AccentButton(stringResource(if (index < count - 1) R.string.action_next else R.string.tour_done), onNext)
+            AccentButton(if (index < count - 1) stringResource(R.string.action_next) else giftString(R.string.tour_done), onNext)
         }
     }
 }

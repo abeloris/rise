@@ -87,6 +87,12 @@ class RiseApp : Application(), SingletonImageLoader.Factory {
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
-            .components { add(VideoFrameDecoder.Factory()) }
+            .components {
+                val thumbs = es.rise.core.data.VideoThumbnails(java.io.File(cacheDir, "miniaturas"))
+                add(thumbs.UriFactory())
+                add(thumbs.FileFactory())
+                // Por si no sale ningún fotograma con lo de arriba.
+                add(VideoFrameDecoder.Factory())
+            }
             .build()
 }

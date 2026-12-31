@@ -132,10 +132,13 @@ class MainActivity : ComponentActivity() {
         val openPlan = intent?.getStringExtra(EXTRA_PLAN).takeIf { savedInstanceState == null }
         val shared = if (savedInstanceState == null) sharedUris(intent) else emptyList()
         val gift = giftOf(intent).takeIf { savedInstanceState == null }
+        val wrap = (application as RiseApp).container.wrap
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val giftTexts by wrap.texts.collectAsStateWithLifecycle()
+            androidx.compose.runtime.LaunchedEffect(Unit) { wrap.content() }
             val ready = state as? MainUiState.Ready ?: return@setContent
-            RiseTheme(ready.settings) {
+            RiseTheme(ready.settings) { androidx.compose.runtime.CompositionLocalProvider(es.rise.core.ui.LocalGiftTexts provides giftTexts) {
                 // Fondo y color de texto para toda la app: sin esto, lo que no está dentro de
                 // un Scaffold pinta el texto negro sobre el fondo oscuro.
                 Surface(
@@ -154,7 +157,7 @@ class MainActivity : ComponentActivity() {
                         arrivingGift = arrivingGift,
                     )
                 }
-            }
+            } }
         }
     }
 }

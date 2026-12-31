@@ -3,7 +3,14 @@ package es.rise.feature.wrap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FloatExponentialDecaySpec
+import androidx.compose.animation.core.animateDecay
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,7 +28,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -37,6 +49,7 @@ import es.rise.core.designsystem.theme.Black
 import es.rise.core.designsystem.theme.Cream
 import es.rise.core.designsystem.theme.TextMuted
 import es.rise.core.designsystem.theme.TextPrimary
+import es.rise.core.ui.PhotoViewer
 import es.rise.feature.story.Entrance
 import es.rise.feature.story.StorySlide
 import es.rise.feature.story.TapHint
@@ -49,7 +62,8 @@ private val Tilts = floatArrayOf(-5f, 3.5f, -2f, 5f, -3.5f, 2f)
 
 /**
  * Un recuerdo con varias fotos: una fila de polaroids que entra desde la derecha (la portada,
- * en el centro) y luego va pasando despacio de un lado a otro, sin acabarse. Debajo, el texto.
+ * en el centro) y luego va pasando despacio de un lado a otro, sin acabarse. Se puede arrastrar
+ * de lado (con inercia; al soltar, al rato sigue sola) y tocar una la abre en grande. Debajo, el texto.
  */
 @Composable
 fun MemoryPolaroidsSlide(slide: StorySlide, hint: String? = null) {
@@ -98,18 +112,43 @@ private fun DriftingPolaroids(photos: List<Any>) {
         val shift = remember { mutableFloatStateOf(0f) }
         val enter = remember { Animatable(1f) }
         val speed = with(density) { 26.dp.toPx() }
+        // Mientras se arrastra o sigue por inercia, no pasa sola; al soltar, espera un poco.
+        val held = remember { mutableIntStateOf(0) }
+        val resumeAt = remember { mutableLongStateOf(0L) }
         LaunchedEffect(Unit) {
             launch { enter.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = 90f)) }
             var last = withFrameNanos { it }
             while (true) {
                 withFrameNanos { t ->
-                    shift.floatValue += (t - last) / 1_000_000_000f * speed
+                    if (held.intValue == 0 && t >= resumeAt.longValue) {
+                        shift.floatValue += (t - last) / 1_000_000_000f * speed
+                    }
                     last = t
                 }
             }
         }
+        var viewing by remember { mutableStateOf<Int?>(null) }
         val bob = with(density) { 14.dp.toPx() }
-        Box(Modifier.fillMaxWidth().height(itemW * 1.22f + 36.dp)) {
+        val drag = rememberDraggableState { delta -> shift.floatValue -= delta }
+        Box(
+            Modifier.fillMaxWidth().height(itemW * 1.22f + 36.dp).draggable(
+                drag,
+                Orientation.Horizontal,
+                onDragStarted = { held.intValue++ },
+                onDragStopped = { velocity ->
+                    try {
+                        var prev = 0f
+                        animateDecay(0f, velocity, FloatExponentialDecaySpec()) { value, _ ->
+                            shift.floatValue -= value - prev
+                            prev = value
+                        }
+                    } finally {
+                        held.intValue--
+                        resumeAt.longValue = withFrameNanos { it } + 1_500_000_000L
+                    }
+                },
+            ),
+        ) {
             repeat(count) { k ->
                 val photo = photos[k % photos.size]
                 Box(
@@ -120,12 +159,15 @@ private fun DriftingPolaroids(photos: List<Any>) {
                         translationX = x + enter.value * screen * (1f + 0.25f * (k % photos.size))
                         translationY = ((k % 3) - 1) * bob
                         rotationZ = Tilts[k % Tilts.size]
+                    }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        viewing = k % photos.size
                     },
                 ) {
                     Polaroid(caption = "", photo = { m -> AsyncImage(model = photo, contentDescription = null, contentScale = ContentScale.Crop, modifier = m) })
                 }
             }
         }
+        viewing?.let { PhotoViewer(photos, it) { viewing = null } }
     }
 }
 
@@ -169,6 +211,8 @@ private fun Pile(photos: List<Any>) {
         else -> 4
     }
     val rows = ceil(photos.size / cols.toFloat()).toInt()
+    var viewing by remember { mutableStateOf<Int?>(null) }
+    viewing?.let { PhotoViewer(photos, it) { viewing = null } }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val full = maxWidth
         val cell = full / cols
@@ -188,6 +232,7 @@ private fun Pile(photos: List<Any>) {
                     delayMs = 250L + i * 110L,
                     tilt = Tilts[(i * 5) % Tilts.size] * 1.3f,
                     modifier = Modifier.width(size).offset(x = left + jitter.dp, y = rowH * row + (jitter / 2).dp),
+                    onClick = { viewing = i },
                 )
             }
         }
@@ -196,7 +241,7 @@ private fun Pile(photos: List<Any>) {
 
 /** Cae desde un poco más arriba y más grande, y se asienta con un pequeño rebote. */
 @Composable
-private fun DroppedPolaroid(photo: Any, delayMs: Long, tilt: Float, modifier: Modifier) {
+private fun DroppedPolaroid(photo: Any, delayMs: Long, tilt: Float, modifier: Modifier, onClick: () -> Unit) {
     val drop = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(delayMs)
@@ -217,7 +262,7 @@ private fun DroppedPolaroid(photo: Any, delayMs: Long, tilt: Float, modifier: Mo
             rotationZ = tilt + 18f * (1f - d)
             translationY = -60.dp.toPx() * (1f - d)
             shadowElevation = 0f
-        },
+        }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
     ) {
         Polaroid(caption = "", photo = { m -> AsyncImage(model = photo, contentDescription = null, contentScale = ContentScale.Crop, modifier = m) })
     }

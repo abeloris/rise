@@ -15,6 +15,8 @@ data class WrapContent(
     val planes: List<WrapProposal> = emptyList(),
     /** Planes ya hechos: entran en el corcho la primera vez que se abre el Wrap. */
     val recuerdos: List<WrapMemory> = emptyList(),
+    /** Textos de la app cambiados en `regalo.html`, por su clave de `strings.xml` (ver `GiftTexts`). */
+    val textos: Map<String, String> = emptyMap(),
 )
 
 @Serializable
