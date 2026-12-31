@@ -99,7 +99,7 @@ fun AlgunDiaTab(
 }
 
 @Composable
-internal fun IdeaRow(plan: Plan, index: Int, count: Int, onOpen: () -> Unit, onStart: () -> Unit, modifier: Modifier = Modifier) {
+internal fun IdeaRow(plan: Plan, index: Int, count: Int, onOpen: () -> Unit, onStart: () -> Unit, modifier: Modifier = Modifier, startModifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
@@ -121,6 +121,6 @@ internal fun IdeaRow(plan: Plan, index: Int, count: Int, onOpen: () -> Unit, onS
             PeopleChips(plan.people, Modifier.padding(top = 6.dp), container = Surface2)
         }
         Spacer(Modifier.size(8.dp))
-        SmallTonalButton(stringResource(R.string.action_start), onStart)
+        SmallTonalButton(stringResource(R.string.action_start), onStart, startModifier)
     }
 }

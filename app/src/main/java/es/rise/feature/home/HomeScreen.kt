@@ -42,6 +42,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.lazy.rememberLazyListState
+import es.rise.core.ui.LocalTourTargets
+import es.rise.core.ui.TourOverlay
+import es.rise.core.ui.TourStep
+import es.rise.core.ui.TourTargets
+import es.rise.core.ui.tourTarget
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -168,9 +175,12 @@ fun HomeScreen(
     var achievedId by rememberSaveable { mutableStateOf<String?>(null) }
     var progressId by rememberSaveable { mutableStateOf<String?>(null) }
     var stepId by rememberSaveable { mutableStateOf<String?>(null) }
+    val tourTargets = remember { TourTargets() }
+    val listState = rememberLazyListState()
 
+    CompositionLocalProvider(LocalTourTargets provides tourTargets) {
+    Box(modifier.fillMaxSize()) {
     Scaffold(
-        modifier = modifier,
         containerColor = Black,
         bottomBar = { HomeNavigationBar(tab) { tab = it; tabDecided = true } },
         floatingActionButtonPosition = FabPosition.Center,
@@ -181,7 +191,7 @@ fun HomeScreen(
                 onClick = { actions.newPlan(done) },
                 containerColor = Accent,
                 contentColor = OnAccent,
-                modifier = Modifier.offset(y = 12.dp),
+                modifier = Modifier.offset(y = 12.dp).tourTarget("fab"),
             ) {
                 Icon(
                     Icons.Rounded.Add,
@@ -207,7 +217,7 @@ fun HomeScreen(
                         title = stringResource(current.title),
                         actions = {
                             extra()
-                            RoundIconButton(Icons.Rounded.Settings, stringResource(R.string.settings_title), actions.openSettings)
+                            RoundIconButton(Icons.Rounded.Settings, stringResource(R.string.settings_title), actions.openSettings, Modifier.tourTarget("settings-$current"))
                         },
                     )
                 }
@@ -217,6 +227,7 @@ fun HomeScreen(
                         plans = state.enMarcha,
                         ideas = state.algunDia.map { it.plan },
                         header = header,
+                        listState = listState,
                         onOpen = actions.openPlan,
                         onAchieve = { plan ->
                             view.confirmHaptic()
@@ -257,9 +268,25 @@ fun HomeScreen(
         }
     }
 
-    // La primera vez, qué es Rise y cómo va (en tres pasos), por encima de todo.
+    // La primera vez (y desde Ajustes → «Cómo va Rise»), qué es Rise y cómo va, sobre la app de verdad.
     if (state is HomeUiState.Success && state.intro) {
-        IntroScreen(onDone = actions.introDone)
+        val steps = remember(state.enMarcha.isEmpty(), state.algunDia.isEmpty(), state.corcho.isEmpty()) {
+            tourSteps(
+                state,
+                showTab = { tab = it; tabDecided = true },
+                scrollTo = { listState.scrollToItem(it) },
+            )
+        }
+        TourOverlay(
+            steps,
+            tourTargets,
+            onDone = {
+                tab = HomeTab.EN_MARCHA
+                actions.introDone()
+            },
+        )
+    }
+    }
     }
 
     if (state is HomeUiState.Success) {
@@ -282,6 +309,37 @@ fun HomeScreen(
     }
 }
 
+/**
+ * La explicación del principio, paso a paso por lo que hay de verdad: las ideas (con sus fotos y
+ * enlaces para prepararlas), En marcha, el +, los recuerdos (con sus fotos de recuerdo, que son
+ * otras), su corcho, los dumps y los personajes. Lo que no tenga nada se salta.
+ */
+private fun tourSteps(state: HomeUiState.Success, showTab: (HomeTab) -> Unit, scrollTo: suspend (Int) -> Unit): List<TourStep> {
+    val planes: suspend () -> Unit = { showTab(HomeTab.EN_MARCHA); scrollTo(0) }
+    // En la lista: cabecera, «En marcha», sus planes (o la frase de vacío) y «Algún día».
+    val ideasAt = 2 + maxOf(1, state.enMarcha.size)
+    val ideas: suspend () -> Unit = { showTab(HomeTab.EN_MARCHA); scrollTo(ideasAt) }
+    val recuerdos: suspend () -> Unit = { showTab(HomeTab.CORCHO) }
+    return buildList {
+        add(TourStep(null, R.string.tour_welcome_title, R.string.tour_welcome_text, planes))
+        if (state.algunDia.isNotEmpty()) {
+            add(TourStep("later", R.string.tour_ideas_title, R.string.tour_ideas_text, ideas))
+            add(TourStep("idea-first", R.string.tour_idea_photos_title, R.string.tour_idea_photos_text, ideas))
+            add(TourStep("idea-start", R.string.tour_start_title, R.string.tour_start_text, ideas))
+        } else {
+            add(TourStep("tab-${HomeTab.EN_MARCHA}", R.string.tour_ideas_title, R.string.tour_idea_photos_text, planes))
+        }
+        add(TourStep(if (state.enMarcha.isNotEmpty()) "now-first" else "now", R.string.tour_now_title, R.string.tour_now_text, planes))
+        add(TourStep("fab", R.string.tour_new_title, R.string.tour_new_text, planes))
+        add(TourStep("tab-${HomeTab.CORCHO}", R.string.tour_memories_title, R.string.tour_memories_text, recuerdos))
+        val memory = if (state.corcho.isNotEmpty()) "memory-first" else null
+        add(TourStep(memory, R.string.tour_memory_photos_title, R.string.tour_memory_photos_text, recuerdos))
+        if (memory != null) add(TourStep(memory, R.string.tour_cork_title, R.string.tour_cork_text, recuerdos))
+        add(TourStep("dumps", R.string.tour_dumps_title, R.string.tour_dumps_text, recuerdos))
+        add(TourStep("settings-${HomeTab.CORCHO}", R.string.tour_badges_title, R.string.tour_badges_text, recuerdos))
+    }
+}
+
 @Composable
 private fun HomeNavigationBar(selected: HomeTab, onSelect: (HomeTab) -> Unit) {
     ShortNavigationBar(containerColor = Black) {
@@ -289,6 +347,7 @@ private fun HomeNavigationBar(selected: HomeTab, onSelect: (HomeTab) -> Unit) {
             ShortNavigationBarItem(
                 selected = selected == item,
                 onClick = { onSelect(item) },
+                modifier = Modifier.tourTarget("tab-$item"),
                 icon = { Icon(item.icon, contentDescription = null) },
                 label = { Text(stringResource(item.title)) },
                 colors = ShortNavigationBarItemDefaults.colors(

@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Qué ha pasado con la última propuesta, para decirlo en una línea. */
-enum class DecisionResult { EN_MARCHA, LLENO, ALGUN_DIA, QUITADO }
+enum class DecisionResult { EN_MARCHA, ALGUN_DIA, QUITADO }
 
 sealed interface WrapUiState {
     data object Loading : WrapUiState
@@ -92,6 +92,7 @@ class WrapViewModel(
             wrap.addMemories(content)
             pending = wrap.pendingProposals(content)
             characters = loadCharacters()
+            prepareBadges()
             _uiState.value = if (content.diapositivas.isNotEmpty()) WrapUiState.Story(content, wrap.mediaBase()) else proposalsOrDone()
         }
         viewModelScope.launch {
@@ -105,6 +106,23 @@ class WrapViewModel(
     }
 
     private var characters: WrapUiState.Characters? = null
+
+    /**
+     * Los dibujos de las insignias tardan en hacerse (desenfoques por software): se hacen mientras
+     * se ve la historia y las propuestas, en el orden en que saldrán.
+     */
+    private fun prepareBadges() {
+        val source = stickers ?: return
+        val list = characters?.list ?: return
+        viewModelScope.launch {
+            val width = es.rise.core.data.badgeRenderWidth()
+            list.forEach { c ->
+                listOf(c.from, c.level).filter { it > 0 }.distinct().forEach { level ->
+                    c.character.file(level)?.let { source.prepare(it, width) }
+                }
+            }
+        }
+    }
 
     /** Con los recuerdos ya en el corcho: los regalados cuentan, para que desbloquee algo al empezar. */
     private suspend fun loadCharacters(): WrapUiState.Characters? {
@@ -183,7 +201,6 @@ class WrapViewModel(
             val result = when {
                 decision == Decision.QUITAR -> DecisionResult.QUITADO
                 decision == Decision.ME_APUNTO && status == PlanStatus.EN_MARCHA -> DecisionResult.EN_MARCHA
-                decision == Decision.ME_APUNTO -> DecisionResult.LLENO
                 else -> DecisionResult.ALGUN_DIA
             }
             _uiState.update {

@@ -56,6 +56,8 @@ data class Settings(
     val corchoBoard: Boolean = false,
     /** Si ya se ha visto la explicación del principio («Cómo va Rise»). */
     val introSeen: Boolean = false,
+    /** Si ya se ha señalado en Ajustes lo de las pegatinas para WhatsApp. */
+    val whatsappTipSeen: Boolean = false,
     /** Dónde apunta Rise los planes cuando los apunta él mismo; null: lo decide la app de calendario. */
     val calendarId: Long? = null,
 )

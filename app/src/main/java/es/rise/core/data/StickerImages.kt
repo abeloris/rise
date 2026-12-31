@@ -31,7 +31,13 @@ interface StickerSource {
     suspend fun characters(): List<WrapCharacter>
 
     suspend fun aspect(file: String): Float?
+
+    /** Deja el dibujo hecho a [widthPx] (para que luego salga sin esperar). */
+    suspend fun prepare(file: String, widthPx: Int) {}
 }
+
+/** Lo ancho que se dibuja una insignia del Wrap: igual al prepararla que al enseñarla. */
+fun badgeRenderWidth(): Int = (android.content.res.Resources.getSystem().displayMetrics.widthPixels * 0.72f).toInt()
 
 /**
  * Los personajes y sus dibujos. Los SVG se leen una vez y se dibujan a mapa de bits al tamaño en que
@@ -60,6 +66,10 @@ class StickerImages(private val wrap: WrapRepository) : StickerSource {
     }
 
     override suspend fun aspect(file: String): Float? = lock.withLock { docLocked(file)?.aspect }
+
+    override suspend fun prepare(file: String, widthPx: Int) {
+        bitmap(file, widthPx)
+    }
 
     private suspend fun docLocked(file: String): SvgDoc? {
         if (file in docs) return docs[file]

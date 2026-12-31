@@ -64,6 +64,8 @@ data class WrapSlide(
     val detalle: String = "",
     /** Nombre de un fichero de `assets/wrap/`. */
     val foto: String? = null,
+    /** Las demás fotos del recuerdo (sin la de [foto]): pasan como polaroids. */
+    val fotos: List<String> = emptyList(),
     val video: String? = null,
     /** Color de fondo, "#RRGGBB". Sin él, se van turnando los de la paleta del Wrap. */
     val color: String? = null,

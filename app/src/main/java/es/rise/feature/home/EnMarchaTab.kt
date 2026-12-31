@@ -87,6 +87,7 @@ import es.rise.core.designsystem.component.SheetTitle
 import es.rise.core.ui.icon
 import es.rise.core.ui.label
 import es.rise.core.ui.metaText
+import es.rise.core.ui.tourTarget
 
 @Composable
 fun EnMarchaTab(
@@ -94,6 +95,7 @@ fun EnMarchaTab(
     ideas: List<Plan>,
     header: @Composable () -> Unit,
     onOpen: (String) -> Unit,
+    listState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     onAchieve: (Plan) -> Unit,
     onProgress: (Plan) -> Unit,
     onNewPlan: () -> Unit = {},
@@ -117,10 +119,10 @@ fun EnMarchaTab(
     }
     // Todos los planes en un sitio: arriba lo que se está haciendo (como mucho 3, para no
     // dispersarse) y debajo las ideas para algún día, cada una a un toque de empezar.
-    LazyColumn(contentPadding = PaddingValues(bottom = 112.dp)) {
+    LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 112.dp)) {
         item(key = "header") { header() }
         item(key = "now-title") {
-            SectionHeading(stringResource(R.string.tab_en_marcha))
+            SectionHeading(stringResource(R.string.tab_en_marcha), Modifier.tourTarget("now"))
         }
         if (plans.isEmpty()) {
             item(key = "now-empty") {
@@ -132,7 +134,7 @@ fun EnMarchaTab(
                 )
             }
         }
-        items(plans, key = { it.plan.id }) { item ->
+        itemsIndexed(plans, key = { _, it -> it.plan.id }) { i, item ->
             ActiveCard(
                 item = item,
                 onOpen = { onOpen(item.plan.id) },
@@ -140,12 +142,12 @@ fun EnMarchaTab(
                 onProgress = { onProgress(item.plan) },
                 onSetStep = { onSetStep(item.plan) },
                 onCompleteStep = { onCompleteStep(item.plan) },
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).animateItem(),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).animateItem().then(if (i == 0) Modifier.tourTarget("now-first") else Modifier),
             )
         }
         if (ideas.isNotEmpty()) {
             item(key = "later-title") {
-                SectionHeading(stringResource(R.string.tab_algun_dia), Modifier.padding(top = 12.dp))
+                SectionHeading(stringResource(R.string.tab_algun_dia), Modifier.padding(top = 12.dp).tourTarget("later"))
             }
             itemsIndexed(ideas, key = { _, plan -> plan.id }) { index, plan ->
                 IdeaRow(
@@ -154,7 +156,8 @@ fun EnMarchaTab(
                     count = ideas.size,
                     onOpen = { onOpen(plan.id) },
                     onStart = { onStart(plan) },
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = GroupGap).animateItem(),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = GroupGap).animateItem().then(if (index == 0) Modifier.tourTarget("idea-first") else Modifier),
+                    startModifier = if (index == 0) Modifier.tourTarget("idea-start") else Modifier,
                 )
             }
         }

@@ -164,6 +164,7 @@ class DataStoreUserDataRepository(context: Context) : UserDataRepository {
             prefs[PHOTO_SOURCE] = new.photoSource.name
             prefs[CORCHO_BOARD] = new.corchoBoard
             prefs[INTRO_SEEN] = new.introSeen
+            prefs[WHATSAPP_TIP_SEEN] = new.whatsappTipSeen
             if (new.calendarId != null) prefs[CALENDAR_ID] = new.calendarId else prefs.remove(CALENDAR_ID)
         }
     }
@@ -184,6 +185,7 @@ class DataStoreUserDataRepository(context: Context) : UserDataRepository {
         photoSource = this[PHOTO_SOURCE].toEnum(PhotoSource.OTRA_APP),
         corchoBoard = this[CORCHO_BOARD] ?: false,
         introSeen = this[INTRO_SEEN] ?: false,
+        whatsappTipSeen = this[WHATSAPP_TIP_SEEN] ?: false,
     )
 
     private companion object {
@@ -209,6 +211,7 @@ class DataStoreUserDataRepository(context: Context) : UserDataRepository {
         val PHOTO_SOURCE = stringPreferencesKey("photo_source_v2")
         val CORCHO_BOARD = booleanPreferencesKey("corcho_board")
         val INTRO_SEEN = booleanPreferencesKey("intro_seen")
+        val WHATSAPP_TIP_SEEN = booleanPreferencesKey("whatsapp_tip_seen")
     }
 }
 

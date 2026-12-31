@@ -1,5 +1,7 @@
 package es.rise.feature.home
 
+import es.rise.core.ui.tourTarget
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateDecay
@@ -148,7 +150,7 @@ fun CorchoTab(
     if (!board) {
         Column(Modifier.fillMaxSize().background(Black)) {
             header {
-                RoundIconButton(Icons.Rounded.AutoAwesomeMosaic, stringResource(R.string.dump_new), onNewDump)
+                RoundIconButton(Icons.Rounded.AutoAwesomeMosaic, stringResource(R.string.dump_new), onNewDump, Modifier.tourTarget("dumps"))
                 Spacer(Modifier.width(8.dp))
             }
             MemoriesTimeline(

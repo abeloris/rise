@@ -110,20 +110,21 @@ object MemoryPages {
         return saved.copy(items = withNote + more)
     }
 
-    /** Cómo la coloca Rise: la primera foto grande arriba, «Cómo fue» al lado y las demás en zigzag. */
+    /** Cómo la coloca Rise: la primera foto grande arriba, «Cómo fue» montado encima y las demás en dos columnas. */
     fun auto(photos: List<Pair<String, Float>>, note: String): MemoryPage {
         val items = mutableListOf<PageItem>()
-        var top = 60f
+        var top = 40f
         val first = photos.firstOrNull()
         if (first != null) {
             val w = if (photos.size == 1) 780f else 660f
             val h = w * first.second + 60f
             items += PageItem(kind = PageItemKind.FOTO, photo = first.first, x = if (photos.size == 1) 500f else 430f, y = top + h / 2, w = w, aspect = first.second, rotation = -2f, z = 0)
-            top += h + 30f
+            // Lo siguiente pisa un poco el borde de la foto, como en un corcho de verdad.
+            top += h - OVERLAP
         }
         if (note.isNotBlank()) {
             items += noteItem(top, items.size)
-            top += 520f * 0.55f + 50f
+            top += 560f * 0.55f - OVERLAP / 2
         }
         items += scatter(photos.drop(1), top, startZ = items.size)
         return MemoryPage(items = items)
@@ -134,29 +135,32 @@ object MemoryPages {
         return PageItem(kind = PageItemKind.COMO_FUE, look = TextLook.NOTA, x = 560f, y = top + w * 0.55f / 2, w = w, rotation = 2f, z = z)
     }
 
-    /** Las fotos, de dos en dos en zigzag (la de la derecha, un poco más abajo) y un poco torcidas. */
+    /** Lo que una pieza pisa a la de encima (sobre todo el margen de papel). */
+    private const val OVERLAP = 50f
+
+    /**
+     * Las fotos en dos columnas, cada una en la que va más corta (la derecha empieza un poco más
+     * abajo), pisándose un poco y algo torcidas: sin huecos aunque haya fotos altas y apaisadas.
+     */
     private fun scatter(photos: List<Pair<String, Float>>, startTop: Float, startZ: Int): List<PageItem> {
         val out = mutableListOf<PageItem>()
-        var top = startTop
-        photos.chunked(2).forEachIndexed { row, pair ->
-            var bottom = top
-            pair.forEachIndexed { i, (name, aspect) ->
-                val w = 450f
-                val h = w * aspect + 60f
-                val itemTop = top + if (i == 1) 90f else 0f
-                out += PageItem(
-                    kind = PageItemKind.FOTO,
-                    photo = name,
-                    x = if (i == 0) 270f else 730f,
-                    y = itemTop + h / 2,
-                    w = w,
-                    aspect = aspect,
-                    rotation = tiltFor(name, row + i),
-                    z = startZ + out.size,
-                )
-                bottom = max(bottom, itemTop + h)
-            }
-            top = bottom + 10f
+        val bottoms = floatArrayOf(startTop, startTop + 80f)
+        photos.forEachIndexed { index, (name, aspect) ->
+            val col = if (bottoms[0] <= bottoms[1]) 0 else 1
+            val w = 450f
+            val h = w * aspect + 60f
+            val itemTop = bottoms[col]
+            out += PageItem(
+                kind = PageItemKind.FOTO,
+                photo = name,
+                x = if (col == 0) 270f else 730f,
+                y = itemTop + h / 2,
+                w = w,
+                aspect = aspect,
+                rotation = tiltFor(name, index),
+                z = startZ + out.size,
+            )
+            bottoms[col] = itemTop + h - OVERLAP
         }
         return out
     }

@@ -1,5 +1,7 @@
 package es.rise.feature.home
 
+import es.rise.core.ui.tourTarget
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -125,12 +127,16 @@ fun MemoriesTimeline(
                 )
             }
         }
+        val first = byYear.firstOrNull()?.value?.firstOrNull()?.plan?.id
         byYear.forEach { (year, items) ->
             item(key = "y-$year", span = { GridItemSpan(maxLineSpan) }) { YearHeader(year) }
             // Como una revista: una portada grande y luego cuatro pequeñas; sin huecos al final.
             fun wide(i: Int) = i % 5 == 0 || (i == items.lastIndex && (i % 5) % 2 == 1)
             gridItemsIndexed(items, key = { _, it -> it.plan.id }, span = { i, _ -> GridItemSpan(if (wide(i)) maxLineSpan else 1) }) { i, item ->
-                MemoryCover(item, locale, wide = wide(i), onOpen = { onOpenStory(item.plan.id) }, onLongOpen = { onOpenPlan(item.plan.id) })
+                MemoryCover(
+                    item, locale, wide = wide(i), onOpen = { onOpenStory(item.plan.id) }, onLongOpen = { onOpenPlan(item.plan.id) },
+                    modifier = if (item.plan.id == first) Modifier.tourTarget("memory-first") else Modifier,
+                )
             }
         }
     }
@@ -156,14 +162,14 @@ private fun YearHeader(year: Int?) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MemoryCover(item: PlanWithProgress, locale: Locale, wide: Boolean, onOpen: () -> Unit, onLongOpen: () -> Unit) {
+private fun MemoryCover(item: PlanWithProgress, locale: Locale, wide: Boolean, onOpen: () -> Unit, onLongOpen: () -> Unit, modifier: Modifier = Modifier) {
     val plan = item.plan
     val day: LocalDate? = plan.achievedAt?.let { Dates.dateOf(it) }
     val date = day?.let { "${it.dayOfMonth} ${it.month.getDisplayName(TextStyle.SHORT, locale).trimEnd('.').uppercase(locale)}" }
     val shape = RoundedCornerShape(if (wide) 24.dp else 18.dp)
     val cover = item.cover
     Box(
-        Modifier.fillMaxWidth().aspectRatio(if (wide) 4f / 3.4f else 4f / 5f).clip(shape).background(Surface1)
+        modifier.fillMaxWidth().aspectRatio(if (wide) 4f / 3.4f else 4f / 5f).clip(shape).background(Surface1)
             .combinedClickable(onClick = onOpen, onLongClick = onLongOpen),
     ) {
         if (cover != null) {

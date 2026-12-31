@@ -74,6 +74,10 @@ data class StorySlide(
     val text: String = "",
     val background: Color? = null,
     val durationMs: Long = 5_000,
+    /** Más fotos del mismo recuerdo (la primera, [image]): en el Wrap pasan como polaroids. */
+    val photos: List<Any> = emptyList(),
+    /** La del final del Wrap: [photos] son las portadas de todos los recuerdos. */
+    val collection: Boolean = false,
 )
 
 /** Entre un toque y el siguiente, para que un doble toque sin querer no se salte una. */

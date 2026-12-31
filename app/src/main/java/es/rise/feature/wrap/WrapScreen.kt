@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.rise.BuildConfig
 import es.rise.R
 import es.rise.core.data.Decision
+import es.rise.core.data.MediaFiles
 import es.rise.core.designsystem.component.AccentButton
 import es.rise.core.designsystem.component.TonalButton
 import es.rise.core.designsystem.theme.Black
@@ -90,19 +91,40 @@ import es.rise.feature.story.Pop
 import es.rise.feature.story.StorySlide
 import es.rise.navigation.riseViewModel
 
-/** [base]: dónde están los ficheros, acabado en «/» (el regalo descargado o `assets/wrap`). */
-fun WrapContent.toSlides(base: String): List<StorySlide> = diapositivas.mapIndexed { i, s ->
-    StorySlide(
-        key = "wrap-$i",
-        image = s.foto?.let { base + Uri.encode(it) },
-        video = s.video?.let { (base + Uri.encode(it)).toUri() },
-        title = s.texto,
-        text = s.detalle,
-        background = WrapParser.parseColor(s.color)?.let { Color(it) },
-        durationMs = ((s.segundos ?: 5.0) * 1000).toLong().coerceIn(1_500, 30_000),
-    )
+/**
+ * [base]: dónde están los ficheros, acabado en «/» (el regalo descargado o `assets/wrap`).
+ * Cada recuerdo trae todas sus fotos (las de la diapositiva o, en los regalos de antes, las del
+ * recuerdo con ese título o esa portada) y, tras el último, va [closing]: que eran sus recuerdos.
+ */
+fun WrapContent.toSlides(base: String, closing: Pair<String, String>? = null): List<StorySlide> {
+    fun url(name: String) = base + Uri.encode(name)
+    var lastMemory = -1
+    val slides = diapositivas.mapIndexed { i, s ->
+        val memory = recuerdos.firstOrNull { m ->
+            val cover = m.fotos.firstOrNull()
+            (cover != null && (cover == s.foto || cover == s.video)) || (s.texto.isNotBlank() && m.titulo.trim() == s.texto.trim())
+        }
+        if (memory != null) lastMemory = i
+        val extra = s.fotos.ifEmpty { memory?.fotos.orEmpty() }.filter { !MediaFiles.isVideo(it) && it != s.foto }.distinct().take(MAX_DRIFT)
+        StorySlide(
+            key = "wrap-$i",
+            image = s.foto?.let(::url),
+            video = s.video?.let { url(it).toUri() },
+            title = s.texto,
+            text = s.detalle,
+            background = WrapParser.parseColor(s.color)?.let { Color(it) },
+            durationMs = ((s.segundos ?: 5.0) * 1000).toLong().coerceIn(1_500, 30_000),
+            photos = if (s.video == null && extra.isNotEmpty()) listOfNotNull(s.foto?.let(::url)) + extra.map(::url) else emptyList(),
+        )
+    }
+    if (closing == null || recuerdos.isEmpty()) return slides
+    val covers = recuerdos.mapNotNull { m -> m.fotos.firstOrNull { !MediaFiles.isVideo(it) }?.let(::url) }
+    val end = StorySlide(key = "wrap-coleccion", title = closing.first, text = closing.second, photos = covers, collection = true)
+    val at = if (lastMemory >= 0) lastMemory + 1 else slides.size
+    return slides.take(at) + end + slides.drop(at)
 }
 
+private const val MAX_DRIFT = 8
 
 @Composable
 fun WrapRoute(onDone: () -> Unit, viewModel: WrapViewModel = riseViewModel { WrapViewModel(it.wrap, it.userData, it.plans, it.stickers) }) {
@@ -146,7 +168,8 @@ fun WrapScreen(
             Box(Modifier.fillMaxSize().background(Black))
         }
         is WrapUiState.Story -> {
-            val slides = remember(state.content, state.mediaBase) { state.content.toSlides(state.mediaBase) }
+            val closing = stringResource(R.string.wrap_collection_title) to stringResource(R.string.wrap_collection_text)
+            val slides = remember(state.content, state.mediaBase) { state.content.toSlides(state.mediaBase, closing) }
             val hint = stringResource(R.string.wrap_tap_hint)
             VerticalStory(slides, hint, onStoryFinished)
         }
@@ -193,15 +216,14 @@ private fun Proposals(state: WrapUiState.Proposals, onDecide: (Decision) -> Unit
             modifier = Modifier.padding(bottom = 12.dp).heightIn(min = 22.dp),
         )
         if (state.current != null) {
-            AccentButton(stringResource(R.string.action_me_apunto), { onDecide(Decision.ME_APUNTO) }, Modifier.fillMaxWidth(), enabled = !state.busy)
-            Spacer(Modifier.height(10.dp))
-            TonalButton(stringResource(R.string.tab_algun_dia), { onDecide(Decision.ALGUN_DIA) }, Modifier.fillMaxWidth(), enabled = !state.busy)
+            // A Algún día y ya: la fecha y el empezar, luego, cuando tenga sentido.
+            AccentButton(stringResource(R.string.wrap_to_someday), { onDecide(Decision.ALGUN_DIA) }, Modifier.fillMaxWidth(), enabled = !state.busy)
             TextButton(onClick = { onDecide(Decision.QUITAR) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Text(stringResource(R.string.action_remove), color = TextMuted)
+                Text(stringResource(R.string.wrap_reject), color = TextMuted)
             }
         } else {
-            AccentButton(stringResource(R.string.action_start), onDone, Modifier.fillMaxWidth())
-            Spacer(Modifier.height(62.dp))
+            AccentButton(stringResource(R.string.action_continue), onDone, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(52.dp))
         }
     }
 }
@@ -253,7 +275,6 @@ private fun AllSet() {
 private val DecisionResult.message: Int
     get() = when (this) {
         DecisionResult.EN_MARCHA -> R.string.tab_en_marcha
-        DecisionResult.LLENO -> R.string.message_full_saved
         DecisionResult.ALGUN_DIA -> R.string.wrap_result_someday
         DecisionResult.QUITADO -> R.string.wrap_result_removed
     }
@@ -318,12 +339,24 @@ private fun BadgePage(item: CharacterUi, onTryLevel: ((Category) -> Unit)?) {
     val enter = remember(item.category) { Animatable(0f) }
     val turn = remember(item.category) { Animatable(0f) }
     val halo = remember(item.category) { Animatable(0f) }
+    val breath = remember(item.category) { Animatable(1f) }
+    // El dibujo suele estar ya hecho; si no, el halo late hasta que lo está y entonces entra.
+    var ready by remember(item.category) { mutableStateOf(false) }
     LaunchedEffect(item.category) {
-        launch { delay(150); halo.animateTo(1f, tween(600)) }
+        delay(150)
+        halo.animateTo(1f, tween(600))
+        while (!ready) {
+            breath.animateTo(1.06f, tween(520))
+            breath.animateTo(1f, tween(520))
+        }
+    }
+    LaunchedEffect(item.category, ready) {
+        if (!ready) return@LaunchedEffect
         delay(200)
         enter.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 240f))
     }
-    LaunchedEffect(item.category, item.level, item.from) {
+    LaunchedEffect(item.category, item.level, item.from, ready) {
+        if (!ready) return@LaunchedEffect
         if (item.from == 0 || item.from == item.level) {
             if (showing != item.level) showing = item.level
             if (item.from == 0) {
@@ -345,6 +378,7 @@ private fun BadgePage(item: CharacterUi, onTryLevel: ((Category) -> Unit)?) {
         upgrade -> R.string.badge_level_up
         else -> null
     }
+    val badgeWidth = remember { es.rise.core.data.badgeRenderWidth() }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.padding(top = 20.dp).heightIn(min = 28.dp), contentAlignment = Alignment.Center) {
             if (heading != null) Entrance(0) { Text(stringResource(heading), style = MaterialTheme.typography.titleMedium, color = TextMuted) }
@@ -355,7 +389,7 @@ private fun BadgePage(item: CharacterUi, onTryLevel: ((Category) -> Unit)?) {
             val accent = Accent
             // El halo: un círculo plano que crece detrás.
             Box(
-                Modifier.size(haloSize).graphicsLayer { alpha = halo.value; scaleX = 0.7f + 0.3f * halo.value; scaleY = scaleX }
+                Modifier.size(haloSize).graphicsLayer { alpha = halo.value; scaleX = (0.7f + 0.3f * halo.value) * breath.value; scaleY = scaleX }
                     .background(Surface1, CircleShape),
             )
             Sparkle(accent, 26.dp, delayMs = 900, Modifier.align(Alignment.Center).offset(x = haloSize * 0.36f, y = -haloSize * 0.4f))
@@ -383,21 +417,27 @@ private fun BadgePage(item: CharacterUi, onTryLevel: ((Category) -> Unit)?) {
                 // Los dos dibujos a la vez (el que no toca, invisible): así el nuevo ya está listo al girar.
                 listOf(item.from, item.level).filter { it > 0 }.distinct().forEach { level ->
                     val file = item.character.file(level) ?: return@forEach
-                    StickerImage(file, Modifier.fillMaxSize().graphicsLayer { alpha = if (level == showing) 1f else 0f })
+                    StickerImage(
+                        file,
+                        Modifier.fillMaxSize().graphicsLayer { alpha = if (level == showing) 1f else 0f },
+                        renderWidthPx = badgeWidth,
+                        onReady = { if (level == item.level || level == item.from) ready = true },
+                    )
                 }
             }
         }
-        Plaque(item, showing)
+        Plaque(item, showing, ready)
         Spacer(Modifier.height(20.dp))
     }
 }
 
 /** La placa de debajo: llega un poco después, como si se dejara caer encima. */
 @Composable
-private fun Plaque(item: CharacterUi, level: Int) {
+private fun Plaque(item: CharacterUi, level: Int, ready: Boolean) {
     val drop = remember(item.category) { Animatable(0f) }
-    LaunchedEffect(item.category) {
-        delay(1_000)
+    LaunchedEffect(item.category, ready) {
+        if (!ready) return@LaunchedEffect
+        delay(800)
         drop.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 420f))
     }
     Column(
@@ -496,7 +536,11 @@ private fun VerticalStory(slides: List<StorySlide>, hint: String, onFinish: () -
     Box(Modifier.fillMaxSize().background(Black)) {
         androidx.compose.foundation.pager.VerticalPager(pager, Modifier.fillMaxSize()) { i ->
             val video = slides[i].video
-            if (video != null) {
+            if (slides[i].collection) {
+                CollectionSlide(slides[i])
+            } else if (slides[i].photos.size > 1) {
+                MemoryPolaroidsSlide(slides[i], hint = hint.takeIf { i == 0 && slides.size > 1 })
+            } else if (video != null) {
                 // Un vídeo a pantalla completa, con sonido: suena el de la diapositiva que se ve.
                 Box(Modifier.fillMaxSize()) {
                     es.rise.core.ui.VideoPlayer(video, active = pager.settledPage == i, modifier = Modifier.fillMaxSize(), loop = true, controls = false)

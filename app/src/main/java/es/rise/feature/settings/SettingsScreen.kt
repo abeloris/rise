@@ -1,5 +1,14 @@
 package es.rise.feature.settings
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.CompositionLocalProvider
+import es.rise.core.ui.LocalTourTargets
+import es.rise.core.ui.TourOverlay
+import es.rise.core.ui.TourStep
+import es.rise.core.ui.TourTargets
+import es.rise.core.ui.tourTarget
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -240,10 +249,12 @@ fun SettingsScreen(
     data: SettingsData,
     modifier: Modifier = Modifier,
 ) {
-    var showIntro by rememberSaveable { mutableStateOf(false) }
-    if (showIntro) es.rise.feature.home.IntroScreen(onDone = { showIntro = false })
+    val tourTargets = remember { TourTargets() }
+    val whatsappRow = remember { BringIntoViewRequester() }
+    CompositionLocalProvider(LocalTourTargets provides tourTargets) {
+    Box(modifier.fillMaxSize()) {
     Column(
-        modifier.fillMaxSize().background(Black).verticalScroll(rememberScrollState()).navigationBarsPadding()
+        Modifier.fillMaxSize().background(Black).verticalScroll(rememberScrollState()).navigationBarsPadding()
             .padding(bottom = 32.dp),
     ) {
         ScreenHeader(
@@ -348,15 +359,24 @@ fun SettingsScreen(
         SectionTitle(stringResource(R.string.settings_data), Modifier.padding(start = 24.dp, bottom = 8.dp), icon = Icons.Rounded.Folder)
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(GroupGap)) {
             val rows = listOfNotNull(
-                // La explicación del principio, aquí mismo (al cerrarla se vuelve a Ajustes).
-                Triple(stringResource(R.string.settings_intro), Icons.Rounded.Info, { showIntro = true }),
+                // La explicación va sobre el inicio de verdad: se vuelve allí y empieza.
+                Triple(stringResource(R.string.settings_intro), Icons.Rounded.Info, {
+                    onChange { it.copy(introSeen = false) }
+                    onBack()
+                }),
                 Triple(stringResource(R.string.menu_export), Icons.Rounded.Save, data.export),
                 Triple(stringResource(R.string.menu_import), Icons.Rounded.SettingsBackupRestore, data.import),
                 Triple(stringResource(R.string.menu_replay_wrap), Icons.Rounded.Replay, data.replayWrap),
                 data.whatsapp?.let { Triple(stringResource(R.string.menu_whatsapp), Icons.Rounded.EmojiEmotions, it) },
                 data.gift?.let { Triple(stringResource(R.string.menu_gift), Icons.Rounded.Redeem, it) },
             )
-            rows.forEachIndexed { index, (title, icon, action) -> ActionRow(title, index, rows.size, icon, onClick = action) }
+            val whatsappTitle = stringResource(R.string.menu_whatsapp)
+            rows.forEachIndexed { index, (title, icon, action) ->
+                ActionRow(
+                    title, index, rows.size, icon, onClick = action,
+                    modifier = if (title == whatsappTitle) Modifier.bringIntoViewRequester(whatsappRow).tourTarget("whatsapp") else Modifier,
+                )
+            }
         }
 
         Spacer(Modifier.height(28.dp))
@@ -368,8 +388,21 @@ fun SettingsScreen(
             Text(stringResource(R.string.about_font), style = MaterialTheme.typography.bodySmall, color = TextMuted)
         }
     }
+    // Las pegatinas para WhatsApp son un detalle: se señalan una vez, aquí, cuando ya se pueden usar.
+    if (data.whatsapp != null && !settings.whatsappTipSeen) {
+        val steps = remember {
+            listOf(
+                TourStep("whatsapp", R.string.tour_whatsapp_title, R.string.tour_whatsapp_text) {
+                    kotlinx.coroutines.delay(350)
+                    whatsappRow.bringIntoView()
+                },
+            )
+        }
+        TourOverlay(steps, tourTargets, onDone = { onChange { it.copy(whatsappTipSeen = true) } })
+    }
+    }
+    }
 }
-
 /**
  * El calendario del móvil: si al elegir un día se abre la app de calendario y en qué calendario
  * apunta Rise los planes cuando lo hace él. Para ver los calendarios hace falta permiso.
@@ -421,9 +454,9 @@ private fun CalendarSettings(settings: Settings, onChange: ((Settings) -> Settin
 
 /** Una fila que hace algo al tocarla (con su icono a la derecha). */
 @Composable
-private fun ActionRow(title: String, index: Int, count: Int, icon: ImageVector, onClick: () -> Unit) {
+private fun ActionRow(title: String, index: Int, count: Int, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
     androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth().grouped(index, count).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 18.dp),
+        modifier.fillMaxWidth().grouped(index, count).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
