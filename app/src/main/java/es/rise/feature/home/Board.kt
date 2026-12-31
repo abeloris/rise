@@ -25,6 +25,22 @@ object Board {
 
     const val WIDTH = MARGIN * 2 + COLS * CELL_W
 
+    /** Ancho de un personaje colgado. */
+    const val STICKER_W = 118f
+
+    /** Donde va un personaje recién colgado: a la vista al entrar, montado sobre las esquinas de las piezas. */
+    fun stickerHome(category: es.rise.core.model.Category): Pair<Float, Float> = when (category.ordinal % 3) {
+        0 -> MARGIN + CELL_W * 0.62f to CELL_H * 0.6f
+        1 -> MARGIN + CELL_W * 1.45f to CELL_H * 1.55f
+        else -> MARGIN + CELL_W * 0.1f to CELL_H * 2.45f
+    }
+
+    fun stickerTilt(category: es.rise.core.model.Category): Float = when (category.ordinal % 3) {
+        0 -> -6f
+        1 -> 5f
+        else -> -3f
+    }
+
     fun width(wide: Boolean) = if (wide) CELL_W + PIECE_W else PIECE_W
 
     /**

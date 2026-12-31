@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.AlertDialog
@@ -60,9 +62,12 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -90,6 +95,9 @@ import es.rise.core.ui.DumpPiece
 import es.rise.core.model.Dump
 import androidx.compose.material.icons.rounded.AutoAwesomeMosaic
 import es.rise.core.ui.isWide
+import es.rise.core.ui.StickerImage
+import es.rise.core.model.Category
+import androidx.compose.foundation.layout.aspectRatio
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -110,6 +118,10 @@ fun CorchoTab(
     onOpenDump: (String) -> Unit,
     onEditDump: (String) -> Unit,
     onNewDump: () -> Unit,
+    stickers: List<StickerOnBoard> = emptyList(),
+    onRemoveSticker: (Category) -> Unit = {},
+    board: Boolean = false,
+    onBoardChange: (Boolean) -> Unit = {},
     header: @Composable (extra: @Composable () -> Unit) -> Unit,
     onOpenStory: (String) -> Unit,
     onOpenPlan: (String) -> Unit,
@@ -119,6 +131,7 @@ fun CorchoTab(
     val dark = IsDarkTheme
     val style = LocalPolaroidStyle.current
     val cork = Modifier.corkBackground(style.background, dark, Black, TextFaint.copy(alpha = 0.35f))
+    val boardBackground = Modifier.corkBackground(style.background, dark, Black, TextFaint.copy(alpha = 0.35f), bleed = 4000.dp)
     if (plans.isEmpty() && dumps.isEmpty()) {
         Column(Modifier.fillMaxSize().then(cork)) {
             header {}
@@ -126,6 +139,24 @@ fun CorchoTab(
                 icon = Icons.Rounded.PushPin,
                 title = stringResource(R.string.empty_corcho_title),
                 text = stringResource(R.string.empty_corcho_text),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        return
+    }
+    if (!board) {
+        Column(Modifier.fillMaxSize().background(Black)) {
+            header {
+                RoundIconButton(Icons.Rounded.AutoAwesomeMosaic, stringResource(R.string.dump_new), onNewDump)
+                Spacer(Modifier.width(8.dp))
+            }
+            MemoriesTimeline(
+                plans = plans,
+                dumps = dumps,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                onOpenPlan = onOpenPlan,
+                onOpenStory = onOpenStory,
+                onOpenDump = onOpenDump,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -140,20 +171,22 @@ fun CorchoTab(
         CorkBoard(
             plans = plans,
             dumps = dumps,
+            stickers = stickers,
+            onRemoveSticker = onRemoveSticker,
             onOpenDump = onOpenDump,
             onEditDump = onEditDump,
             local = local,
             moving = moving,
             topInset = headerHeight,
-            background = cork,
+            background = boardBackground,
             onOpenStory = onOpenStory,
             onOpenPlan = onOpenPlan,
             onPlace = onPlace,
         )
         Column(Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height }) {
             header {
-                if (!moving && plans.isNotEmpty()) {
-                    RoundIconButton(Icons.Rounded.AutoAwesomeMosaic, stringResource(R.string.dump_new), onNewDump)
+                if (!moving) {
+                    RoundIconButton(Icons.Rounded.ViewAgenda, stringResource(R.string.timeline_view), { onBoardChange(false) })
                     Spacer(Modifier.width(8.dp))
                 }
                 RoundIconButton(
@@ -203,6 +236,8 @@ fun CorchoTab(
 private fun CorkBoard(
     plans: List<PlanWithProgress>,
     dumps: List<Dump>,
+    stickers: List<StickerOnBoard>,
+    onRemoveSticker: (Category) -> Unit,
     onOpenDump: (String) -> Unit,
     onEditDump: (String) -> Unit,
     local: MutableMap<String, BoardInput>,
@@ -236,7 +271,23 @@ private fun CorkBoard(
             if (mine != null && mine.x == dump.boardX && mine.y == dump.boardY) local.remove(dump.id)
         }
     }
-    val spots = remember(inputs) { Board.arrange(inputs) }
+    androidx.compose.runtime.LaunchedEffect(stickers) {
+        stickers.forEach { item ->
+            val id = item.sticker.boardId
+            val mine = local[id]
+            if (mine != null && mine.x == item.sticker.x && mine.y == item.sticker.y) local.remove(id)
+        }
+    }
+    // Los personajes van encima de todo y no ocupan hueco: son decoración, no piezas.
+    val stickerSpots = stickers.map { item ->
+        val s = item.sticker
+        val mine = local[s.boardId]
+        val (dx, dy) = Board.stickerHome(s.category)
+        BoardSpot(s.boardId, mine?.x ?: s.x ?: dx, mine?.y ?: s.y ?: dy, wide = false, placed = s.x != null || mine != null)
+    }
+    val spots = remember(inputs, stickerSpots) { Board.arrange(inputs) + stickerSpots }
+    val stickersById = remember(stickers) { stickers.associateBy { it.sticker.boardId } }
+    var askRemove by remember { mutableStateOf<StickerOnBoard?>(null) }
     val spotsNow by rememberUpdatedState(spots)
     val byId = remember(plans) { plans.associateBy { it.plan.id } }
     val dumpsById = remember(dumps) { dumps.associateBy { it.id } }
@@ -249,7 +300,7 @@ private fun CorkBoard(
         val minScale = viewW / boardW
         val maxScale = 3f
         // Al entrar, como antes: unas dos columnas a lo ancho.
-        val startScale = (viewW / ((2 * Board.CELL_W + 2 * Board.MARGIN) * density)).coerceIn(minScale, maxScale)
+        val startScale = (viewW / ((1.6f * Board.CELL_W + Board.MARGIN) * density)).coerceIn(minScale, maxScale)
         // El tablero siempre llena la pantalla, aunque haya pocas piezas.
         val boardH = max(Board.height(spots) * density, (viewH - topInset) / minScale)
 
@@ -301,10 +352,14 @@ private fun CorkBoard(
 
         Box(
             Modifier.fillMaxSize()
-                .pointerInput(viewW, viewH, boardH, topInset) {
+                .pointerInput(viewW, viewH, boardH, topInset, moving) {
                     val decay = splineBasedDecay<Float>(this)
+                    // Sin "Mover", el tablero mira los dedos antes que las piezas: así se puede
+                    // mover y hacer zoom empezando encima de una foto (el toque sigue abriéndola).
+                    // Con "Mover", primero las piezas: arrastrar una no mueve el tablero.
+                    val pass = if (moving) PointerEventPass.Main else PointerEventPass.Initial
                     awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = pass)
                         fling?.cancel()
                         val tracker = VelocityTracker()
                         tracker.addPosition(down.uptimeMillis, down.position)
@@ -313,9 +368,9 @@ private fun CorkBoard(
                         var panSum = Offset.Zero
                         var fingers = 1
                         while (true) {
-                            val event = awaitPointerEvent()
+                            val event = awaitPointerEvent(pass)
                             // Si una pieza se está arrastrando (modo Mover), el tablero se queda quieto.
-                            if (event.changes.any { it.isConsumed }) break
+                            if (moving && event.changes.any { it.isConsumed }) break
                             fingers = max(fingers, event.changes.count { it.pressed })
                             val zoom = event.calculateZoom()
                             val pan = event.calculatePan()
@@ -386,7 +441,8 @@ private fun CorkBoard(
                 spots.forEach { spot ->
                     val item = byId[spot.id]
                     val dump = dumpsById[spot.id]
-                    if (item == null && dump == null) return@forEach
+                    val sticker = stickersById[spot.id]
+                    if (item == null && dump == null && sticker == null) return@forEach
                     if (spot.id !in visible && spot.id != dragging) return@forEach
                     androidx.compose.runtime.key(spot.id) {
                         val isDragging = dragging == spot.id
@@ -420,6 +476,13 @@ private fun CorkBoard(
                                     onDragCancel = { dragging = null },
                                 )
                             }
+                        } else if (sticker != null) {
+                            Modifier.combinedClickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onLongClick = { askRemove = sticker },
+                                onClick = {},
+                            )
                         } else {
                             Modifier.combinedClickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -439,9 +502,15 @@ private fun CorkBoard(
                                     scaleX = lift
                                     scaleY = lift
                                 }
-                                .width(Board.width(spot.wide).dp)
+                                .width(if (sticker != null) Board.STICKER_W.dp else Board.width(spot.wide).dp)
                                 .then(gestures)
-                        if (item != null) {
+                        if (sticker != null) {
+                            val tilt = Board.stickerTilt(sticker.sticker.category)
+                            StickerImage(
+                                sticker.file,
+                                pieceModifier.aspectRatio(sticker.aspect).graphicsLayer { rotationZ = tilt },
+                            )
+                        } else if (item != null) {
                             CorchoPiece(item, pieceModifier)
                         } else if (dump != null) {
                             val photos = remember(dump, byId) { dump.photos.filter { it.planId in byId }.map { it.name } }
@@ -452,67 +521,73 @@ private fun CorkBoard(
             }
         }
     }
+    askRemove?.let { sticker ->
+        AlertDialog(
+            onDismissRequest = { askRemove = null },
+            title = { Text(stringResource(R.string.sticker_remove_title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    askRemove = null
+                    onRemoveSticker(sticker.sticker.category)
+                }) { Text(stringResource(R.string.action_remove)) }
+            },
+            dismissButton = { TextButton(onClick = { askRemove = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
 
 /**
- * El fondo del corcho, según Ajustes: un grano suave con los colores del tema (sin imitar el
- * corcho), corcho de verdad, papel de puntos o liso.
+ * El fondo del corcho, según Ajustes: un grano suave con los colores del tema, corcho de verdad,
+ * papel de puntos o liso. El grano va en una baldosa pequeña que se repite: así cuesta lo mismo
+ * dibujar un tablero enorme que la pantalla, y fuera del tablero se ve exactamente igual.
  */
-fun Modifier.corkBackground(background: CorchoBackground, dark: Boolean, base: Color, dots: Color): Modifier = drawWithCache {
-    val random = Random(7)
-    val count = (size.width * size.height / 900f).toInt().coerceIn(500, 6000)
-    fun points(n: Int) = List(n) { Offset(random.nextFloat() * size.width, random.nextFloat() * size.height) }
-    val center = Offset(size.width / 2, size.height * 0.35f)
-    val radius = maxOf(size.width, size.height)
-    when (background) {
+fun Modifier.corkBackground(background: CorchoBackground, dark: Boolean, base: Color, dots: Color, bleed: androidx.compose.ui.unit.Dp = 0.dp): Modifier = drawWithCache {
+    fun tile(sizePx: Int, fill: Color, draw: (android.graphics.Canvas, Int) -> Unit): Brush {
+        val bitmap = android.graphics.Bitmap.createBitmap(sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(fill.toArgb())
+        draw(canvas, sizePx)
+        val shader = androidx.compose.ui.graphics.ImageShader(bitmap.asImageBitmap(), TileMode.Repeated, TileMode.Repeated)
+        return androidx.compose.ui.graphics.ShaderBrush(shader)
+    }
+    fun specks(canvas: android.graphics.Canvas, size: Int, count: Int, radius: Float, color: Color, seed: Int) {
+        val random = Random(seed)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toArgb() }
+        repeat(count) {
+            val x = random.nextFloat() * size
+            val y = random.nextFloat() * size
+            // Repetido en los bordes para que la baldosa no deje costuras.
+            for (dx in intArrayOf(-size, 0, size)) for (dy in intArrayOf(-size, 0, size)) canvas.drawCircle(x + dx, y + dy, radius, paint)
+        }
+    }
+    val brush: Brush? = when (background) {
         CorchoBackground.TEMA -> {
-            val light = points(count)
-            val specks = points(count)
-            val brush = Brush.radialGradient(
-                if (dark) listOf(Color(0xFF1A1511), Color(0xFF0B0A09)) else listOf(Color(0xFFF1E8DC), Color(0xFFE6DACA)),
-                center = center,
-                radius = radius,
-            )
-            onDrawBehind {
-                drawRect(brush)
-                drawPoints(light, PointMode.Points, if (dark) Color(0xFFC8A27A).copy(alpha = 0.06f) else Color.White.copy(alpha = 0.5f), strokeWidth = 2.2f)
-                drawPoints(specks, PointMode.Points, if (dark) Color.Black.copy(alpha = 0.35f) else Color(0xFF8A6A48).copy(alpha = 0.12f), strokeWidth = 2.6f)
+            val fill = if (dark) Color(0xFF14110E) else Color(0xFFECE3D6)
+            tile(256, fill) { c, n ->
+                specks(c, n, 220, 1.1f * density, if (dark) Color(0xFFC8A27A).copy(alpha = 0.07f) else Color.White.copy(alpha = 0.5f), 7)
+                specks(c, n, 220, 1.3f * density, if (dark) Color.Black.copy(alpha = 0.35f) else Color(0xFF8A6A48).copy(alpha = 0.12f), 8)
             }
         }
         CorchoBackground.CORCHO -> {
-            // Corcho de verdad: marrón con mucho grano claro y oscuro (más apagado en el tema oscuro).
-            val light = points(count * 2)
-            val specks = points(count * 2)
-            val brush = Brush.radialGradient(
-                if (dark) listOf(Color(0xFF6E5237), Color(0xFF4A3624)) else listOf(Color(0xFFCDA676), Color(0xFFB48B5C)),
-                center = center,
-                radius = radius,
-            )
-            onDrawBehind {
-                drawRect(brush)
-                drawPoints(light, PointMode.Points, Color(0xFFF0D2A6).copy(alpha = if (dark) 0.18f else 0.35f), strokeWidth = 3f)
-                drawPoints(specks, PointMode.Points, Color(0xFF3A2614).copy(alpha = if (dark) 0.45f else 0.3f), strokeWidth = 3.2f)
+            val fill = if (dark) Color(0xFF5C4430) else Color(0xFFC09868)
+            tile(256, fill) { c, n ->
+                specks(c, n, 520, 1.5f * density, Color(0xFFF0D2A6).copy(alpha = if (dark) 0.18f else 0.35f), 7)
+                specks(c, n, 520, 1.6f * density, Color(0xFF3A2614).copy(alpha = if (dark) 0.45f else 0.3f), 8)
             }
         }
         CorchoBackground.PUNTOS -> {
-            val step = 22.dp.toPx()
-            val area = size
-            val grid = buildList {
-                var y = step / 2
-                while (y < area.height) {
-                    var x = step / 2
-                    while (x < area.width) {
-                        add(Offset(x, y))
-                        x += step
-                    }
-                    y += step
-                }
-            }
-            onDrawBehind {
-                drawRect(base)
-                drawPoints(grid, PointMode.Points, dots, strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            val step = 22.dp.toPx().toInt().coerceAtLeast(8)
+            tile(step, base) { c, n ->
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = dots.toArgb() }
+                c.drawCircle(n / 2f, n / 2f, 1.dp.toPx(), paint)
             }
         }
-        CorchoBackground.LISO -> onDrawBehind { drawRect(base) }
+        CorchoBackground.LISO -> null
     }
+    // Con [bleed], el fondo sigue más allá del tablero (por arriba, bajo la cabecera, y por los lados):
+    // así nunca se ve otro fondo detrás al moverlo.
+    val b = bleed.toPx()
+    val topLeft = Offset(-b, -b)
+    val area = androidx.compose.ui.geometry.Size(size.width + 2 * b, size.height + 2 * b)
+    onDrawBehind { if (brush != null) drawRect(brush, topLeft, area) else drawRect(base, topLeft, area) }
 }

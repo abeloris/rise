@@ -15,3 +15,7 @@ keystore.properties
 
 # El regalo cifrado: lo pone `claude.sh publicar` desde fuera, nunca pasa por aquí.
 web/regalo.bin
+
+# Los personajes del regalo (los pone el usuario; van en el regalo, no en la repo)
+app/src/debug/assets/wrap/personajes.json
+app/src/debug/assets/wrap/*.svg

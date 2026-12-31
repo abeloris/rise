@@ -44,6 +44,7 @@ class AppContainer(context: Context) {
     val dumps: DumpsRepository = OfflineDumpsRepository(database.plans())
     val giftDownloader = GiftDownloader(context.filesDir)
     val wrap: WrapRepository = AssetsWrapRepository(context.assets, plans, userData, media, giftDownloader.giftDir)
+    val stickers = es.rise.core.data.StickerImages(wrap)
     val backup: BackupRepository = ZipBackupRepository(database.plans(), media, userData, context.contentResolver, context.cacheDir)
     val messages = UserMessages()
     val gift = GiftExporter(plans, media, context.contentResolver)

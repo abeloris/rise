@@ -49,6 +49,8 @@ class GiftViewModel(
     private val key: String,
     private val downloader: GiftDownloader,
     private val userData: UserDataRepository,
+    /** Lo que se guardó del regalo anterior (los personajes) se olvida. */
+    private val onInstalled: suspend () -> Unit = {},
 ) : ViewModel() {
     private val _state = MutableStateFlow<GiftUiState>(GiftUiState.Downloading(-1f))
     val state: StateFlow<GiftUiState> = _state
@@ -67,6 +69,7 @@ class GiftViewModel(
                 downloader.install(url, bytes) { _state.value = GiftUiState.Downloading(it) }
                 // El Wrap se ve otra vez, ya con el regalo.
                 userData.resetWrapSeen()
+                onInstalled()
                 GiftUiState.Ready
             } catch (e: GiftDownloader.NoConnection) {
                 GiftUiState.Failed(R.string.gift_no_connection, retry = true)
@@ -86,7 +89,7 @@ fun GiftRoute(
     key: String,
     onReady: () -> Unit,
     onClose: () -> Unit,
-    viewModel: GiftViewModel = riseViewModel { GiftViewModel(url, key, it.giftDownloader, it.userData) },
+    viewModel: GiftViewModel = riseViewModel { GiftViewModel(url, key, it.giftDownloader, it.userData) { it.stickers.forget() } },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (state == GiftUiState.Ready) LaunchedEffect(Unit) { onReady() }

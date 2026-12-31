@@ -208,12 +208,3 @@ fun LinkDialog(onAdd: (url: String, label: String) -> Unit, onDismiss: () -> Uni
     )
 }
 
-/** Una foto a pantalla completa; se cierra tocando. */
-@Composable
-fun PhotoViewer(model: Any, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onDismiss)) {
-            AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-        }
-    }
-}

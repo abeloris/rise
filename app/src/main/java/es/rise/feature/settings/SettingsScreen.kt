@@ -96,6 +96,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Redeem
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Save
@@ -241,60 +242,6 @@ fun SettingsScreen(
                 FontPicker(settings.font, { value -> onChange { it.copy(font = value) } })
             }
         }
-        // El corcho es lo más personal: todo a la vista, con la muestra encima para ver cada cambio.
-        Spacer(Modifier.height(28.dp))
-        SectionTitle(stringResource(R.string.settings_corcho), Modifier.padding(start = 24.dp, bottom = 8.dp), icon = Icons.Rounded.PushPin)
-        CorchoPreview(Modifier.padding(horizontal = 16.dp))
-        Spacer(Modifier.height(GroupGap))
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(GroupGap)) {
-            val count = 5
-            Row(index = 0, count = count, title = stringResource(R.string.settings_background)) {
-                PillRow(
-                    CorchoBackground.entries, settings.background, { stringResource(it.label) },
-                    { value -> onChange { it.copy(background = value) } },
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                )
-            }
-            Row(index = 1, count = count, title = stringResource(R.string.settings_paper)) {
-                PaperPicker(settings.paper, { value -> onChange { it.copy(paper = value) } }, Modifier.padding(horizontal = 16.dp))
-            }
-            Row(index = 2, count = count, title = stringResource(R.string.settings_pin)) {
-                PillRow(
-                    PinStyle.entries, settings.pin, { stringResource(it.label) },
-                    { value -> onChange { it.copy(pin = value) } },
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                )
-            }
-            Row(index = 3, count = count, title = stringResource(R.string.settings_caption)) {
-                PillRow(
-                    CaptionStyle.entries, settings.caption, { stringResource(it.label) },
-                    { value -> onChange { it.copy(caption = value) } },
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                )
-                // La fecha solo se elige si se escribe.
-                if (settings.caption == CaptionStyle.TITULO_FECHA || settings.caption == CaptionStyle.FECHA) {
-                    val today = remember { LocalDate.now() }
-                    Spacer(Modifier.height(12.dp))
-                    PillRow(
-                        options = DateStyle.entries,
-                        selected = settings.dateStyle,
-                        label = { Dates.format(today, it) },
-                        onSelect = { style -> onChange { it.copy(dateStyle = style) } },
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                    )
-                }
-            }
-            androidx.compose.foundation.layout.Row(
-                Modifier.fillMaxWidth().grouped(4, count)
-                    .toggleable(settings.tilted, role = Role.Switch) { value -> onChange { it.copy(tilted = value) } }
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.settings_tilted), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Switch(checked = settings.tilted, onCheckedChange = null)
-            }
-        }
-
         Spacer(Modifier.height(28.dp))
         SectionTitle(stringResource(R.string.settings_calendar), Modifier.padding(start = 24.dp, bottom = 8.dp), icon = Icons.Rounded.CalendarMonth)
         CalendarSettings(settings, onChange, Modifier.padding(horizontal = 16.dp))
@@ -321,6 +268,8 @@ fun SettingsScreen(
         SectionTitle(stringResource(R.string.settings_data), Modifier.padding(start = 24.dp, bottom = 8.dp), icon = Icons.Rounded.Folder)
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(GroupGap)) {
             val rows = listOfNotNull(
+                // Vuelve a enseñar la explicación del principio al volver al inicio.
+                Triple(stringResource(R.string.settings_intro), Icons.Rounded.Info, { onChange { it.copy(introSeen = false) } }),
                 Triple(stringResource(R.string.menu_export), Icons.Rounded.Save, data.export),
                 Triple(stringResource(R.string.menu_import), Icons.Rounded.SettingsBackupRestore, data.import),
                 Triple(stringResource(R.string.menu_replay_wrap), Icons.Rounded.Replay, data.replayWrap),

@@ -73,7 +73,7 @@ import es.rise.navigation.riseViewModel
 import java.time.LocalDate
 
 enum class HomeTab(@param:StringRes val title: Int, val icon: ImageVector) {
-    EN_MARCHA(R.string.tab_en_marcha, Icons.Rounded.Bolt),
+    EN_MARCHA(R.string.tab_planes, Icons.Rounded.Bolt),
     ALGUN_DIA(R.string.tab_algun_dia, Icons.Rounded.AutoAwesome),
     CORCHO(R.string.tab_corcho, Icons.Rounded.PushPin),
 }
@@ -88,6 +88,8 @@ class HomeActions(
     /** Deja piezas del corcho donde se han soltado (id → x, y); [raised] queda encima. */
     val placeOnBoard: (positions: Map<String, Pair<Float, Float>>, raised: String?) -> Unit = { _, _ -> },
     val clearBoard: () -> Unit = {},
+    val removeSticker: (es.rise.core.model.Category) -> Unit = {},
+    val setBoard: (Boolean) -> Unit = {},
     /** Ver un dump (como historia) y abrirlo para cambiarlo o sacarlo (null: uno nuevo). */
     val openDump: (String) -> Unit = {},
     val editDump: (String?) -> Unit = {},
@@ -103,6 +105,8 @@ class HomeActions(
     val unachieve: (Plan) -> Unit = {},
     /** El paso está hecho: queda como avance y se pide el siguiente. */
     val completeStep: (Plan) -> Unit = {},
+    /** Ya se ha visto la explicación del principio. */
+    val introDone: () -> Unit = {},
 )
 
 @Composable
@@ -114,7 +118,7 @@ fun HomeRoute(
     onOpenSettings: () -> Unit,
     onOpenDump: (String) -> Unit = {},
     onEditDump: (String?) -> Unit = {},
-    viewModel: HomeViewModel = riseViewModel { HomeViewModel(it.plans, it.messages, settings = it.userData.settings, dumps = it.dumps.dumps) },
+    viewModel: HomeViewModel = riseViewModel { HomeViewModel(it.plans, it.messages, settings = it.userData.settings, dumps = it.dumps.dumps, userData = it.userData, stickers = it.stickers) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(
@@ -127,6 +131,9 @@ fun HomeRoute(
             openSettings = onOpenSettings,
             placeOnBoard = { positions, raised -> viewModel.placeOnBoard(positions, raised) },
             clearBoard = { viewModel.clearBoard() },
+            removeSticker = { viewModel.removeSticker(it) },
+            setBoard = { viewModel.setBoard(it) },
+            introDone = { viewModel.introDone() },
             openDump = onOpenDump,
             editDump = onEditDump,
             start = { viewModel.start(it) },
@@ -149,7 +156,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     initialTab: HomeTab = HomeTab.EN_MARCHA,
 ) {
-    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    var tab by rememberSaveable { mutableStateOf(if (initialTab == HomeTab.ALGUN_DIA) HomeTab.EN_MARCHA else initialTab) }
     // Al entrar, la pestaña que tiene algo (una sola vez: luego, la que se toque).
     var tabDecided by rememberSaveable { mutableStateOf(initialTab != HomeTab.EN_MARCHA) }
     if (!tabDecided && state is HomeUiState.Success) {
@@ -208,11 +215,9 @@ fun HomeScreen(
                 }
                 val header: @Composable () -> Unit = { headerWith {} }
                 when (current) {
-                    HomeTab.EN_MARCHA -> EnMarchaTab(
+                    HomeTab.EN_MARCHA, HomeTab.ALGUN_DIA -> EnMarchaTab(
                         plans = state.enMarcha,
-                        memory = state.memory,
-                        onOpenStory = actions.openStory,
-                        hasIdeas = state.algunDia.isNotEmpty(),
+                        ideas = state.algunDia.map { it.plan },
                         header = header,
                         onOpen = actions.openPlan,
                         onAchieve = { plan ->
@@ -221,25 +226,21 @@ fun HomeScreen(
                             achievedId = plan.id
                         },
                         onProgress = { progressId = it.id },
-                        onGoIdeas = { tab = HomeTab.ALGUN_DIA },
                         onNewPlan = { actions.newPlan(false) },
                         onSetStep = { stepId = it.id },
                         onCompleteStep = { plan ->
                             view.confirmHaptic()
                             actions.completeStep(plan)
                         },
-                        suggestion = state.suggestion,
-                        onStart = { startId = it.id },
-                    )
-                    HomeTab.ALGUN_DIA -> AlgunDiaTab(
-                        plans = state.algunDia.map { it.plan },
-                        header = header,
-                        onOpen = actions.openPlan,
                         onStart = { startId = it.id },
                     )
                     HomeTab.CORCHO -> CorchoTab(
                         plans = state.corcho,
                         dumps = state.dumps,
+                        stickers = state.stickers,
+                        board = false,
+                        onBoardChange = actions.setBoard,
+                        onRemoveSticker = actions.removeSticker,
                         onOpenDump = actions.openDump,
                         onEditDump = actions.editDump,
                         onNewDump = { actions.editDump(null) },
@@ -252,6 +253,11 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    // La primera vez, qué es Rise y cómo va (en tres pasos), por encima de todo.
+    if (state is HomeUiState.Success && state.intro) {
+        IntroScreen(onDone = actions.introDone)
     }
 
     if (state is HomeUiState.Success) {
@@ -289,7 +295,7 @@ fun HomeScreen(
 @Composable
 private fun HomeNavigationBar(selected: HomeTab, onSelect: (HomeTab) -> Unit) {
     ShortNavigationBar(containerColor = Black) {
-        HomeTab.entries.forEach { item ->
+        listOf(HomeTab.EN_MARCHA, HomeTab.CORCHO).forEach { item ->
             ShortNavigationBarItem(
                 selected = selected == item,
                 onClick = { onSelect(item) },

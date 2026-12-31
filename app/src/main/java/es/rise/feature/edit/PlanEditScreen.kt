@@ -372,6 +372,7 @@ private fun PlanForm(
                         { memoryNote = it },
                         placeholder = stringResource(R.string.hint_memory_note),
                         singleLine = false,
+                        minLines = 4,
                     )
                 }
             } else {

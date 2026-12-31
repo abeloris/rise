@@ -82,12 +82,7 @@ fun PlanStoryRoute(
             Box(Modifier.fillMaxSize().background(Color.Black))
         }
         is PlanStoryUiState.Success -> {
-            val slides = planSlides(current.item)
-            val start = startAt?.let { id -> slides.indexOfFirst { it.key == id } }?.takeIf { it >= 0 } ?: 0
-            StoryViewer(
-                slides, onFinish = onClose, onClose = onClose, startIndex = start, onMore = onOpenPlan,
-                slideContent = { _, slide, alpha -> MemorySlide(slide, alpha) },
-            )
+            MemoryWall(current.item, onClose = onClose, onMore = onOpenPlan)
         }
     }
 }

@@ -95,7 +95,7 @@ fun AlgunDiaTab(
 }
 
 @Composable
-private fun IdeaRow(plan: Plan, index: Int, count: Int, onOpen: () -> Unit, onStart: () -> Unit, modifier: Modifier = Modifier) {
+internal fun IdeaRow(plan: Plan, index: Int, count: Int, onOpen: () -> Unit, onStart: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()

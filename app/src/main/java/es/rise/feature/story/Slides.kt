@@ -35,7 +35,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import es.rise.core.designsystem.component.Polaroid
+import es.rise.core.designsystem.theme.Black
 import es.rise.core.designsystem.theme.Cream
+import es.rise.core.designsystem.theme.TextMuted
+import es.rise.core.designsystem.theme.TextPrimary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -44,7 +47,7 @@ import kotlinx.coroutines.launch
 fun PhotoSlide(slide: StorySlide, textAlpha: Float) {
     val hasMedia = slide.image != null || slide.video != null
     if (!hasMedia) {
-        ColorSlide(slide, slide.background ?: Color(0xFF241A14), textAlpha)
+        ColorSlide(slide, slide.background, textAlpha)
         return
     }
     Box(Modifier.fillMaxSize()) {
@@ -75,16 +78,19 @@ fun PhotoSlide(slide: StorySlide, textAlpha: Float) {
 }
 
 /**
- * Diapositiva de color, como un rewind: fondo intenso con rayas suaves, letra crema enorme
- * y, si hay foto, una polaroid ladeada que entra con un rebote. Los vídeos van a sangre.
+ * Diapositiva de texto, como el resto de la app: fondo plano (el del tema, o [color] si la
+ * diapositiva trae uno), letra grande y, si hay foto, una polaroid que entra con un rebote. Los
+ * vídeos van a sangre.
  */
 @Composable
-fun ColorSlide(slide: StorySlide, color: Color, textAlpha: Float, hint: String? = null) {
+fun ColorSlide(slide: StorySlide, color: Color?, textAlpha: Float, hint: String? = null) {
     if (slide.video != null) {
         PhotoSlide(slide, textAlpha)
         return
     }
-    Box(Modifier.fillMaxSize().stripes(color)) {
+    val ink = if (color == null) TextPrimary else Cream
+    val muted = if (color == null) TextMuted else Cream.copy(alpha = 0.82f)
+    Box(Modifier.fillMaxSize().background(color ?: Black)) {
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 32.dp, vertical = 72.dp)
                 .graphicsLayer { alpha = textAlpha },
@@ -105,8 +111,8 @@ fun ColorSlide(slide: StorySlide, color: Color, textAlpha: Float, hint: String? 
                 Entrance(1) {
                     Text(
                         slide.title,
-                        style = if (slide.image != null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayMedium,
-                        color = Cream,
+                        style = if (slide.image != null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displaySmall,
+                        color = ink,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -114,27 +120,14 @@ fun ColorSlide(slide: StorySlide, color: Color, textAlpha: Float, hint: String? 
             if (slide.text.isNotBlank()) {
                 Spacer(Modifier.height(14.dp))
                 Entrance(2) {
-                    Text(slide.text, style = MaterialTheme.typography.titleMedium, color = Cream.copy(alpha = 0.82f), textAlign = TextAlign.Center)
+                    Text(slide.text, style = MaterialTheme.typography.titleMedium, color = muted, textAlign = TextAlign.Center)
                 }
             }
         }
-        if (hint != null) TapHint(hint, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 28.dp))
+        if (hint != null) TapHint(hint, color = muted, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 28.dp))
     }
 }
 
-/** Fondo de color con rayas diagonales anchas, apenas marcadas. */
-fun Modifier.stripes(color: Color): Modifier = drawBehind {
-    drawRect(color)
-    val stripe = lerp(color, Color.White, 0.07f)
-    val step = 56.dp.toPx()
-    val width = 22.dp.toPx()
-    var x = -size.height
-    while (x < size.width) {
-        drawLine(stripe, Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = width)
-        x += step
-    }
-    drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.25f))))
-}
 
 /** Sube y aparece, con un pequeño retraso según [order]. */
 @Composable
@@ -170,7 +163,7 @@ fun Pop(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 
 /** "Toca para seguir": aparece al rato, late un poco y se va sola. */
 @Composable
-fun TapHint(text: String, modifier: Modifier = Modifier) {
+fun TapHint(text: String, color: Color = Cream, modifier: Modifier = Modifier) {
     val alpha = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(2_400)
@@ -180,7 +173,7 @@ fun TapHint(text: String, modifier: Modifier = Modifier) {
         }
         alpha.animateTo(0f, tween(500))
     }
-    Text(text, style = MaterialTheme.typography.labelLarge, color = Cream, modifier = modifier.graphicsLayer { this.alpha = alpha.value })
+    Text(text, style = MaterialTheme.typography.labelLarge, color = color, modifier = modifier.graphicsLayer { this.alpha = alpha.value })
 }
 
 /**
@@ -190,7 +183,7 @@ fun TapHint(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun MemorySlide(slide: StorySlide, textAlpha: Float) {
     if (slide.video != null) return PhotoSlide(slide, textAlpha)
-    if (slide.image == null) return ColorSlide(slide, slide.background ?: Color(0xFF241A14), textAlpha)
+    if (slide.image == null) return ColorSlide(slide, slide.background, textAlpha)
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             AsyncImage(

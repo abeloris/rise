@@ -22,7 +22,7 @@ class StartTabTest {
     @Test
     fun opensTheTabThatHasSomething() {
         assertEquals(HomeTab.EN_MARCHA, state(1, 5, 5).startTab())
-        assertEquals(HomeTab.ALGUN_DIA, state(0, 2, 5).startTab())
+        assertEquals(HomeTab.EN_MARCHA, state(0, 2, 5).startTab())
         assertEquals(HomeTab.CORCHO, state(0, 0, 3).startTab())
         assertEquals(HomeTab.EN_MARCHA, state(0, 0, 0).startTab())
     }

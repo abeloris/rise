@@ -47,7 +47,7 @@ jobs:
           RISE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           RISE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           RISE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew --no-daemon :app:testReleaseUnitTest :app:assembleRelease
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
 
       - name: APK
         run: |

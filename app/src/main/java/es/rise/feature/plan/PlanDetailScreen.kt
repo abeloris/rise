@@ -639,8 +639,6 @@ private fun Memories(
     Column(modifier) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(stringResource(R.string.memories_title), Modifier.weight(1f), icon = Icons.Rounded.PhotoLibrary)
-            RoundIconButton(Icons.Rounded.Dashboard, stringResource(R.string.menu_pin), onPin)
-            Spacer(Modifier.width(8.dp))
             RoundIconButton(Icons.Rounded.AddPhotoAlternate, stringResource(R.string.action_add_photos), onAdd)
         }
         if (item.memories.isEmpty()) {
@@ -651,29 +649,38 @@ private fun Memories(
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
         } else {
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(item.memories, key = { it.id }) { photo ->
-                    Box(Modifier.animateItem()) {
-                        PhotoThumb(
-                            rememberMediaFile(photo.value),
-                            onClick = { viewing = photo.value },
-                            onLongClick = { options = photo },
-                            modifier = Modifier.size(112.dp),
-                        )
-                        if (photo.value == item.cover) {
-                            Icon(
-                                Icons.Rounded.PushPin,
-                                contentDescription = stringResource(R.string.memory_is_cover),
-                                tint = Color.White,
-                                modifier = Modifier.align(Alignment.TopStart).padding(8.dp).size(18.dp),
-                            )
+            // En rejilla de tres, grandes: se ven todas de un vistazo (tocar una la abre con zoom).
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                item.memories.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        row.forEach { photo ->
+                            Box(Modifier.weight(1f)) {
+                                PhotoThumb(
+                                    rememberMediaFile(photo.value),
+                                    onClick = { viewing = photo.value },
+                                    onLongClick = { options = photo },
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                                )
+                                if (photo.value == item.cover) {
+                                    Icon(
+                                        Icons.Rounded.PushPin,
+                                        contentDescription = stringResource(R.string.memory_is_cover),
+                                        tint = Color.White,
+                                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp).size(18.dp),
+                                    )
+                                }
+                            }
                         }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
         }
     }
-    viewing?.let { name -> PhotoViewer(rememberMediaFile(name)) { viewing = null } }
+    viewing?.let { name ->
+        val files = item.memories.map { rememberMediaFile(it.value) }
+        PhotoViewer(files, item.memories.indexOfFirst { it.value == name }.coerceAtLeast(0)) { viewing = null }
+    }
     options?.let { photo ->
         AlertDialog(
             onDismissRequest = { options = null },

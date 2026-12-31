@@ -7,6 +7,8 @@ import es.rise.core.data.PlansRepository
 import es.rise.core.data.UserDataRepository
 import es.rise.core.data.WrapRepository
 import es.rise.core.model.AccentChoice
+import es.rise.core.model.BoardSticker
+import es.rise.core.model.Category
 import es.rise.core.model.MAX_EN_MARCHA
 import es.rise.core.model.Settings
 import es.rise.core.model.ThemeMode
@@ -133,6 +135,27 @@ class FakeUserDataRepository : UserDataRepository {
         this.decided.value = decided
     }
 
+    private val seenStickers = MutableStateFlow(emptyMap<Category, Int>())
+    private val stickers = MutableStateFlow(emptyList<BoardSticker>())
+
+    override suspend fun stickersSeen(): Map<Category, Int> = seenStickers.value
+
+    override suspend fun setStickersSeen(levels: Map<Category, Int>) {
+        seenStickers.value = levels
+    }
+
+    override val boardStickers: Flow<List<BoardSticker>> = stickers
+
+    override suspend fun setStickerOnBoard(category: Category, onBoard: Boolean) = stickers.update { now ->
+        now.filter { it.category != category } + listOfNotNull(BoardSticker(category).takeIf { onBoard })
+    }
+
+    override suspend fun placeStickers(positions: Map<Category, Pair<Float, Float>>, raised: Category?, z: Long) = stickers.update { now ->
+        now.map { s -> positions[s.category]?.let { s.copy(x = it.first, y = it.second) } ?: s }
+    }
+
+    override suspend fun clearStickerPositions() = stickers.update { now -> now.map { it.copy(x = null, y = null) } }
+
     private val settingsState = MutableStateFlow(Settings())
 
     override val settings: Flow<Settings> = settingsState
@@ -176,6 +199,8 @@ class FakeWrapRepository(
         plans.save(proposal.toPlan(status))
         return status
     }
+
+    override suspend fun readText(name: String): String? = null
 }
 
 class FakeBackupRepository : BackupRepository {

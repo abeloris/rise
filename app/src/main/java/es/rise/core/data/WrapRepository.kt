@@ -26,6 +26,9 @@ interface WrapRepository {
 
     /** Mete en el corcho los recuerdos que aún no están (cada uno una sola vez). */
     suspend fun addMemories(content: WrapContent)
+
+    /** Un fichero de texto del Wrap (los personajes y sus SVG); null si no está. */
+    suspend fun readText(name: String): String?
 }
 
 /** Los recuerdos ya metidos se apuntan con este prefijo junto a las propuestas contestadas. */
@@ -83,6 +86,11 @@ class AssetsWrapRepository(
             }
             userData.addWrapDecided(MEMORY_PREFIX + memory.id)
         }
+    }
+
+    override suspend fun readText(name: String): String? = withContext(Dispatchers.IO) {
+        if (!MediaFiles.isSafeName(name)) return@withContext null
+        runCatching { open(name)?.bufferedReader()?.use { it.readText() } }.getOrNull()
     }
 
     private suspend fun copyAsset(name: String): String? {

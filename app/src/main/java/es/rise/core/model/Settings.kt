@@ -45,13 +45,17 @@ data class Settings(
     val background: CorchoBackground = CorchoBackground.PUNTOS,
     val paper: PaperColor = PaperColor.TEMA,
     val pin: PinStyle = PinStyle.CHINCHETA,
-    val caption: CaptionStyle = CaptionStyle.TITULO,
+    val caption: CaptionStyle = CaptionStyle.TITULO_FECHA,
     val tilted: Boolean = false,
     val dateStyle: DateStyle = DateStyle.CORTA,
     val font: AppFont = AppFont.ROBOTO_FLEX,
     val dayPicker: DayPicker = DayPicker.AGENDA,
     /** Dónde se eligen las fotos: el selector de Android u otra app (Ente, Google Photos…). */
-    val photoSource: PhotoSource = PhotoSource.SISTEMA,
+    val photoSource: PhotoSource = PhotoSource.OTRA_APP,
+    /** Los recuerdos en el tablero libre; si no, en la línea de tiempo (lo de siempre). */
+    val corchoBoard: Boolean = false,
+    /** Si ya se ha visto la explicación del principio («Cómo va Rise»). */
+    val introSeen: Boolean = false,
     /** Dónde apunta Rise los planes cuando los apunta él mismo; null: lo decide la app de calendario. */
     val calendarId: Long? = null,
 )

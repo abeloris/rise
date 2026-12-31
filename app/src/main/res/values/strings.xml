@@ -5,7 +5,23 @@
     <!-- Pestañas -->
     <string name="tab_en_marcha">En marcha</string>
     <string name="tab_algun_dia">Algún día</string>
-    <string name="tab_corcho">El corcho</string>
+    <string name="tab_corcho">Recuerdos</string>
+    <string name="tab_planes">Planes</string>
+    <string name="intro_1_title">De «algún día» a un recuerdo</string>
+    <string name="intro_1_text">Rise sirve para hacer de verdad eso que siempre dices que harás, y para guardarlo bonito cuando lo hagas. Nada más.</string>
+    <string name="intro_2_title">Apunta lo que quieres hacer</string>
+    <string name="intro_2_text">Un viaje, una ruta, aprender algo, un concierto. Pulsa + y escribe solo el nombre. Se queda en Planes, en «Algún día», hasta que toque.</string>
+    <string name="intro_3_title">Empieza uno, paso a paso</string>
+    <string name="intro_3_text">Cuando te apetezca, pulsa Empezar y di cuándo y cuál es el primer paso. Como mucho tres a la vez, para que no se quede en nada.</string>
+    <string name="intro_4_title">Y guárdalo como recuerdo</string>
+    <string name="intro_4_text">Cuando lo hayas hecho, pulsa Hecho, añade unas fotos y cómo fue. En Recuerdos tendrás solo lo importante, no todas tus fotos.</string>
+    <string name="intro_start">Empezar</string>
+    <string name="settings_intro">Cómo va Rise</string>
+    <string name="section_now_hint">Lo que estás haciendo. Como mucho %1$d a la vez.</string>
+    <string name="section_now_empty">Nada en marcha. Empieza una de abajo cuando quieras.</string>
+    <string name="section_later_hint">Ideas para cuando toque.</string>
+    <string name="board_view">Ver como tablero</string>
+    <string name="timeline_view">Ver por fechas</string>
 
     <!-- Modelo -->
     <string name="category_aventuras">Aventuras</string>
@@ -53,6 +69,8 @@
     <string name="action_achieved">Hecho</string>
     <string name="action_progress">Avance</string>
     <string name="action_add_progress">Añadir avance</string>
+    <string name="step_next_label">Siguiente paso</string>
+    <string name="obstacle_line">Si se complica: %1$s</string>
     <string name="action_add_photo">Añadir foto</string>
     <string name="action_photo_or_video">Foto o vídeo</string>
     <string name="action_not_now">Ahora no</string>
@@ -93,6 +111,7 @@
     <string name="achieved_on">%1$s</string>
     <string name="progress_title">Nuevo avance</string>
     <string name="progress_section">Avances</string>
+    <string name="action_open_plan">Abrir el recuerdo</string>
     <string name="progress_empty">Todavía no hay avances.</string>
 
     <!-- Editor -->
@@ -129,12 +148,19 @@
     <string name="message_backup_damaged">La copia está estropeada</string>
 
     <!-- Wrap -->
-    <string name="wrap_tap_hint">Toca para seguir</string>
+    <string name="wrap_tap_hint">Desliza hacia arriba</string>
+    <string name="action_continue">Seguir</string>
     <string name="wrap_proposals_title">Para este año</string>
     <string name="wrap_result_someday">Guardado en Algún día</string>
     <string name="wrap_result_removed">Quitado</string>
     <string name="wrap_done_title">Todo listo</string>
     <string name="wrap_done_text">Lo que has elegido te espera dentro. Sin prisa.</string>
+    <string name="action_next">Siguiente</string>
+    <string name="badge_new">Insignia nueva</string>
+    <string name="badge_level_up">Ha subido de nivel</string>
+    <string name="sticker_to_board">Al corcho</string>
+    <string name="sticker_off_board">Quitar del corcho</string>
+    <string name="sticker_remove_title">¿Lo quitas del corcho?</string>
 
     <!-- Fotos y enlaces -->
     <string name="resources_title">Fotos y enlaces</string>
@@ -157,13 +183,13 @@
     <string name="action_add_to_calendar">Añadir al calendario</string>
 
     <!-- Widget -->
-    <string name="widget_description">Las últimas fotos de tu corcho</string>
+    <string name="widget_description">Un recuerdo distinto cada día</string>
     <string name="widget_empty">Aquí saldrán tus recuerdos</string>
 
     <!-- Recuerdos -->
     <string name="hint_title_done">¿Qué hicisteis?</string>
-    <string name="field_memory_note">Lo mejor fue…</string>
-    <string name="hint_memory_note">Un momento, una frase, un detalle</string>
+    <string name="field_memory_note">Cómo fue</string>
+    <string name="hint_memory_note">Qué hicisteis, lo mejor, algo que no quieras olvidar</string>
     <string name="action_save_another">Guardar y añadir otro</string>
     <string name="message_saved_another">Guardado.</string>
     <string name="memories_title">Fotos del recuerdo</string>

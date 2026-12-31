@@ -21,6 +21,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import es.rise.core.model.Settings
 import es.rise.core.model.Dump
+import es.rise.core.model.BoardSticker
+import es.rise.core.model.Category
+import es.rise.core.model.StickerLevels
+import es.rise.core.data.StickerSource
+import es.rise.core.data.UserDataRepository
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -40,8 +45,15 @@ sealed interface HomeUiState {
         val suggestion: PlanWithProgress? = null,
         /** Los dumps, que van clavados en el corcho con los recuerdos. */
         val dumps: List<Dump> = emptyList(),
+        /** Los personajes colgados en el corcho (de decoración), con el dibujo de su nivel. */
+        val stickers: List<StickerOnBoard> = emptyList(),
+        /** El corcho como tablero libre (si no, la línea de tiempo). */
+        val board: Boolean = false,
+        val intro: Boolean = false,
     ) : HomeUiState
 }
+
+data class StickerOnBoard(val sticker: BoardSticker, val file: String, val aspect: Float)
 
 class HomeViewModel(
     private val plans: PlansRepository,
@@ -49,8 +61,10 @@ class HomeViewModel(
     private val today: () -> LocalDate = LocalDate::now,
     settings: Flow<Settings> = flowOf(Settings()),
     dumps: Flow<List<Dump>> = flowOf(emptyList()),
+    private val userData: UserDataRepository? = null,
+    private val stickers: StickerSource? = null,
 ) : ViewModel() {
-    val uiState: StateFlow<HomeUiState> = combine(plans.plans, settings, dumps) { all, _, dumpList ->
+    val uiState: StateFlow<HomeUiState> = combine(plans.plans, settings, dumps, userData?.boardStickers ?: flowOf(emptyList())) { all, prefs, dumpList, board ->
             val corcho = all.filter { it.plan.status == PlanStatus.CONSEGUIDO }.sortedByDescending { it.plan.achievedAt }
             HomeUiState.Success(
                 enMarcha = all.filter { it.plan.status == PlanStatus.EN_MARCHA }
@@ -64,6 +78,9 @@ class HomeViewModel(
                     today = today(),
                 ),
                 dumps = dumpList,
+                stickers = stickersOnBoard(board, corcho),
+                board = prefs.corchoBoard,
+                intro = !prefs.introSeen,
             )
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState.Loading)
@@ -79,10 +96,42 @@ class HomeViewModel(
 
     fun achieve(plan: Plan) = viewModelScope.launch { plans.achieve(plan) }
 
-    fun placeOnBoard(positions: Map<String, Pair<Float, Float>>, raised: String?) =
-        viewModelScope.launch { plans.placeOnBoard(positions, raised) }
+    /** Con el nivel que dan los planes hechos de su categoría; sin nivel (o sin dibujo), no sale. */
+    private suspend fun stickersOnBoard(board: List<BoardSticker>, done: List<PlanWithProgress>): List<StickerOnBoard> {
+        val source = stickers ?: return emptyList()
+        if (board.isEmpty()) return emptyList()
+        val characters = source.characters().associateBy { it.category() }
+        return board.mapNotNull { sticker ->
+            val character = characters[sticker.category] ?: return@mapNotNull null
+            val level = StickerLevels.level(done.count { it.plan.category == sticker.category })
+            if (level == 0) return@mapNotNull null
+            val file = character.file(level) ?: return@mapNotNull null
+            StickerOnBoard(sticker, file, source.aspect(file) ?: 0.8f)
+        }
+    }
 
-    fun clearBoard() = viewModelScope.launch { plans.clearBoard() }
+    fun placeOnBoard(positions: Map<String, Pair<Float, Float>>, raised: String?) = viewModelScope.launch {
+        val (mine, rest) = positions.entries.partition { BoardSticker.categoryOfBoardId(it.key) != null }
+        plans.placeOnBoard(rest.associate { it.key to it.value }, raised?.takeIf { BoardSticker.categoryOfBoardId(it) == null })
+        if (mine.isNotEmpty()) {
+            userData?.placeStickers(
+                mine.associate { BoardSticker.categoryOfBoardId(it.key)!! to it.value },
+                raised?.let(BoardSticker::categoryOfBoardId),
+                System.currentTimeMillis(),
+            )
+        }
+    }
+
+    fun clearBoard() = viewModelScope.launch {
+        plans.clearBoard()
+        userData?.clearStickerPositions()
+    }
+
+    fun introDone() = viewModelScope.launch { userData?.updateSettings { it.copy(introSeen = true) } }
+
+    fun setBoard(board: Boolean) = viewModelScope.launch { userData?.updateSettings { it.copy(corchoBoard = board) } }
+
+    fun removeSticker(category: Category) = viewModelScope.launch { userData?.setStickerOnBoard(category, false) }
 
     fun addMemories(planId: String, uris: List<Uri>) = viewModelScope.launch {
         if (!plans.addMemories(planId, uris)) messages.show(R.string.message_file_failed)
@@ -129,7 +178,7 @@ class HomeViewModel(
  */
 fun HomeUiState.Success.startTab(): HomeTab = when {
     enMarcha.isNotEmpty() -> HomeTab.EN_MARCHA
-    algunDia.isNotEmpty() -> HomeTab.ALGUN_DIA
+    algunDia.isNotEmpty() -> HomeTab.EN_MARCHA
     corcho.isNotEmpty() -> HomeTab.CORCHO
     else -> HomeTab.EN_MARCHA
 }

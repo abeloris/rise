@@ -87,11 +87,3 @@ val Ink = Color(0xFF2A2622)
 
 /** Fondos de las diapositivas del Wrap (colores intensos con texto crema, como un rewind). */
 val Cream = Color(0xFFFFF4E4)
-val WrapPalette = listOf(
-    Color(0xFFD9560B), // mandarina
-    Color(0xFF1F4FD1), // azul
-    Color(0xFF920000), // cereza
-    Color(0xFF2E7D3E), // pistacho
-    Color(0xFF6B3FC4), // lavanda
-    Color(0xFF6B3A1F), // cacao
-)

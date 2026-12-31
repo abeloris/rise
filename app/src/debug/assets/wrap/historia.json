@@ -38,5 +38,11 @@
       "con_quien": "Conmigo",
       "cuando": "sin_fecha"
     }
+  ],
+  "recuerdos": [
+    { "id": "ejemplo-playa", "titulo": "Un día en la playa", "categoria": "aventuras", "fecha": "2026-07-12", "lo_mejor": "El baño de última hora" },
+    { "id": "ejemplo-ruta", "titulo": "La ruta del pantano", "categoria": "aventuras", "fecha": "2026-05-03" },
+    { "id": "ejemplo-concierto", "titulo": "El concierto de septiembre", "categoria": "aventuras", "fecha": "2026-09-20" },
+    { "id": "ejemplo-correr", "titulo": "Correr 5 km seguidos", "categoria": "yo", "fecha": "2026-10-08" }
   ]
 }

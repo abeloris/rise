@@ -243,6 +243,8 @@ fun AchievedSheet(
             { note = it },
             placeholder = stringResource(R.string.hint_memory_note),
             container = SheetFieldColor,
+            singleLine = false,
+            minLines = 3,
         )
         Spacer(Modifier.height(24.dp))
         if (item.memories.isEmpty()) {

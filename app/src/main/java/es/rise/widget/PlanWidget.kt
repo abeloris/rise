@@ -63,7 +63,7 @@ private class PlanCard(val id: String, val overline: String, val title: String, 
 
 /** Widget de un plan elegido: su foto, el título y lo siguiente que toca. Tocarlo abre el plan. */
 class PlanWidget : GlanceAppWidget() {
-    override val sizeMode: SizeMode = SizeMode.Exact
+    override val sizeMode: SizeMode = SizeMode.Single
     override val stateDefinition = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
